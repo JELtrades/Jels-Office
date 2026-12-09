@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-09 09:40:44 ET",
-  "generated_at_utc": "2026-12-09T14:40:44Z",
+  "generated_at_et": "2026-12-09 09:45:44 ET",
+  "generated_at_utc": "2026-12-09T14:45:44Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #1374 at 2026-12-09 09:38 ET; 39 paper trade(s) detected so far.",
+      "last_action": "Engine run #1375 at 2026-12-09 09:43 ET; 40 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -22,11 +22,11 @@
       "status": "working",
       "status_reason": "Inside the paper-trading window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET, checks every 5 min",
-      "last_action": "PT-20261208-39 \u2014 bullish midday model 5m \u2014 breakeven at None. $270 fixed stop (33.75 pts at 4 micros); wick went 0.0 pts beyond stop.",
+      "last_action": "PT-20261209-40 \u2014 bullish Nyam model 5m \u2014 open \u2014 awaiting entry/outcome at None. $270 fixed stop (33.75 pts at 4 micros); wick went 0.0 pts beyond stop.",
       "next_action": "Watching for the next JELS setup (opens + midday model).",
       "needs_you": null,
       "stats": {
-        "trades_opened": 39,
+        "trades_opened": 40,
         "closed": 37,
         "wins": 12,
         "losses": 25,
@@ -174,19 +174,19 @@
   ],
   "log": [
     {
+      "time": "2026-12-09 09:43 ET",
+      "bot": "paper",
+      "text": "PT-20261209-40 closed \u2014 None. Wick went 0.0 pts beyond the stop."
+    },
+    {
+      "time": "2026-12-09 09:43 ET",
+      "bot": "paper",
+      "text": "PT-20261209-40 detected \u2014 bullish Nyam model 5m, CISD 26665.25, FVG 26626.75-26711.5."
+    },
+    {
       "time": "2026-12-09 09:22 ET",
       "bot": "bell",
       "text": "Trump sweep \u2014 no qualifying market-moving statement, no alert."
-    },
-    {
-      "time": "2026-12-08 12:43 ET",
-      "bot": "paper",
-      "text": "PT-20261208-39 closed \u2014 window end, trade still open. Wick went 0.0 pts beyond the stop."
-    },
-    {
-      "time": "2026-12-08 12:43 ET",
-      "bot": "paper",
-      "text": "PT-20261208-39 detected \u2014 bullish midday model 5m, CISD 26612.75, FVG 26617.75-26625.75."
     },
     {
       "time": "2026-11-16 14:24 ET",
