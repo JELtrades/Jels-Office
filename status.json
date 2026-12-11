@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-11 10:30:44 ET",
-  "generated_at_utc": "2026-12-11T15:30:44Z",
+  "generated_at_et": "2026-12-11 10:35:43 ET",
+  "generated_at_utc": "2026-12-11T15:35:43Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #1516 at 2026-12-11 10:28 ET; 43 paper trade(s) detected so far.",
+      "last_action": "Engine run #1517 at 2026-12-11 10:33 ET; 43 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -22,32 +22,32 @@
       "status": "working",
       "status_reason": "Inside the paper-trading window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET, checks every 5 min",
-      "last_action": "PT-20261211-43 \u2014 bullish Nyam model 15m \u2014 open \u2014 awaiting entry/outcome at None. $270 fixed stop (33.75 pts at 4 micros); wick went 0.0 pts beyond stop.",
+      "last_action": "PT-20261211-43 \u2014 bullish Nyam model 15m \u2014 LOSS -1.0R (-33.75 pts) (wick through stop on entry bar) at 2026-12-11 10:30 ET. $270 fixed stop (33.75 pts at 4 micros); wick went 38.75 pts beyond stop.",
       "next_action": "Watching for the next JELS setup (opens + midday model).",
       "needs_you": null,
       "stats": {
         "trades_opened": 43,
-        "closed": 40,
+        "closed": 41,
         "wins": 14,
-        "losses": 26,
-        "win_rate_pct": 35.0,
-        "total_points": 792.25,
-        "total_usd_4_micros": 6338.0,
-        "flex_target_progress_usd": 6338.0,
-        "flex_target_pct": 211.3,
-        "flex_balance_usd": 56338.0,
+        "losses": 27,
+        "win_rate_pct": 34.1,
+        "total_points": 758.5,
+        "total_usd_4_micros": 6068.0,
+        "flex_target_progress_usd": 6068.0,
+        "flex_target_pct": 202.3,
+        "flex_balance_usd": 56068.0,
         "flex_floor_usd": 50100.0,
         "flex_floor_locked": true,
-        "flex_room_usd": 6238.0,
+        "flex_room_usd": 5968.0,
         "flex_best_day_usd": 1500.0,
         "flex_best_day_date": "2026-11-12",
-        "flex_best_day_ratio": 0.237,
+        "flex_best_day_ratio": 0.247,
         "flex_required_total_usd": 3750.0,
         "flex_days_traded": 21,
-        "flex_today_pnl_usd": -270.0,
+        "flex_today_pnl_usd": -540.0,
         "flex_today_date": "2026-12-11",
-        "flex_cap_state": "trading",
-        "flex_cap_state_text": "trading",
+        "flex_cap_state": "loss_cap",
+        "flex_cap_state_text": "day done \u2014 hit \u2212$540 loss cap",
         "flex_passed": true
       }
     },
@@ -174,9 +174,9 @@
   ],
   "log": [
     {
-      "time": "2026-12-11 10:23 ET",
+      "time": "2026-12-11 10:30 ET",
       "bot": "paper",
-      "text": "PT-20261211-43 closed \u2014 None. Wick went 0.0 pts beyond the stop."
+      "text": "PT-20261211-43 closed \u2014 LOSS -1.0R (-33.75 pts, $-270 at 4 micros). Wick went 38.75 pts beyond the stop."
     },
     {
       "time": "2026-12-11 10:23 ET",
