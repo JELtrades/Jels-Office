@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-17 09:30:47 ET",
-  "generated_at_utc": "2026-12-17T14:30:47Z",
+  "generated_at_et": "2026-12-17 09:35:46 ET",
+  "generated_at_utc": "2026-12-17T14:35:46Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #1768 at 2026-12-16 14:58 ET; 49 paper trade(s) detected so far.",
+      "last_action": "Engine run #1769 at 2026-12-17 09:33 ET; 50 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -22,11 +22,11 @@
       "status": "working",
       "status_reason": "Inside the paper-trading window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET, checks every 5 min",
-      "last_action": "PT-20261216-49 \u2014 bearish Nyam model 5m \u2014 LOSS -1.0R (-33.75 pts) (wick through stop on entry bar) at 2026-12-16 10:30 ET. $270 fixed stop (33.75 pts at 4 micros); wick went 16.75 pts beyond stop.",
+      "last_action": "PT-20261217-50 \u2014 bearish Nyam model 5m \u2014 open \u2014 awaiting entry/outcome at None. $270 fixed stop (33.75 pts at 4 micros); wick went 0.0 pts beyond stop.",
       "next_action": "Watching for the next JELS setup (opens + midday model).",
       "needs_you": null,
       "stats": {
-        "trades_opened": 49,
+        "trades_opened": 50,
         "closed": 47,
         "wins": 16,
         "losses": 31,
@@ -44,10 +44,10 @@
         "flex_best_day_ratio": 0.227,
         "flex_required_total_usd": 3750.0,
         "flex_days_traded": 24,
-        "flex_today_pnl_usd": -540.0,
-        "flex_today_date": "2026-12-16",
-        "flex_cap_state": "loss_cap",
-        "flex_cap_state_text": "day done \u2014 hit \u2212$540 loss cap",
+        "flex_today_pnl_usd": 0.0,
+        "flex_today_date": "2026-12-17",
+        "flex_cap_state": "trading",
+        "flex_cap_state_text": "trading",
         "flex_passed": true
       }
     },
@@ -174,19 +174,19 @@
   ],
   "log": [
     {
+      "time": "2026-12-17 09:33 ET",
+      "bot": "paper",
+      "text": "PT-20261217-50 closed \u2014 None. Wick went 0.0 pts beyond the stop."
+    },
+    {
+      "time": "2026-12-17 09:33 ET",
+      "bot": "paper",
+      "text": "PT-20261217-50 detected \u2014 bearish Nyam model 5m, CISD 26997.75, FVG 26982.5-27014.0."
+    },
+    {
       "time": "2026-12-17 09:22 ET",
       "bot": "bell",
       "text": "Trump sweep \u2014 no qualifying market-moving statement, no alert."
-    },
-    {
-      "time": "2026-12-16 10:30 ET",
-      "bot": "paper",
-      "text": "PT-20261216-49 closed \u2014 LOSS -1.0R (-33.75 pts, $-270 at 4 micros). Wick went 16.75 pts beyond the stop."
-    },
-    {
-      "time": "2026-12-16 10:18 ET",
-      "bot": "paper",
-      "text": "PT-20261216-49 detected \u2014 bearish Nyam model 5m, CISD 26360.0, FVG 26355.0-26369.0."
     },
     {
       "time": "2026-11-16 14:24 ET",
