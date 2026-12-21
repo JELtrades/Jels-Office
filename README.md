@@ -32,6 +32,13 @@ Shepherd (bed 1, far-left) and a Catahoula Leopard Dog with a merle coat
 Camera radius 46, shadow camera ±24, so the longer building
 (z −18..+18) frames comfortably.
 
+Two camera modes (toggle at the top-left of the viewport, plus a Fullscreen
+button): **Orbit** (default — drag to orbit, scroll to zoom) and **Walk
+inside** (first person at eye level, spawning in the hallway; left stick or
+WASD/arrows to move, drag or mouse to look, Shift to run, scroll to zoom.
+Walls, desks, and couches block movement; doorways are passable). Direct
+link into walk mode: `?walk=1`.
+
 ## The bots
 
 - **Scanner** — MNQ/ES watch, JELS strat setups.

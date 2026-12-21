@@ -82,6 +82,58 @@
   .orbit-hint{
     color:var(--muted); font-size:12px; margin:10px 2px 0;
   }
+  /* ---- first-person walk controls ---- */
+  .viewport:fullscreen{height:100%; border:none; border-radius:0}
+  .viewport:-webkit-full-screen{height:100%; border:none; border-radius:0}
+  .view-controls{
+    position:absolute; top:12px; left:12px; z-index:5;
+    display:flex; gap:6px; padding:5px;
+    background:rgba(23,19,16,.82); border:1px solid var(--line); border-radius:999px;
+    backdrop-filter:blur(6px);
+  }
+  .view-controls button{
+    margin:0; padding:7px 13px; font-size:13px;
+    background:transparent; color:var(--muted); border-color:transparent;
+  }
+  .view-controls button.active{background:var(--accent); color:#241d18; border-color:var(--accent)}
+  #crosshair{
+    display:none; position:absolute; left:50%; top:50%; z-index:4;
+    width:14px; height:14px; transform:translate(-50%,-50%);
+    pointer-events:none; opacity:.85;
+  }
+  #crosshair:before,#crosshair:after{
+    content:""; position:absolute; background:var(--ink);
+    box-shadow:0 0 4px rgba(0,0,0,.9);
+  }
+  #crosshair:before{left:6px; top:0; width:2px; height:14px}
+  #crosshair:after{left:0; top:6px; width:14px; height:2px}
+  .viewport.walking #crosshair{display:block}
+  #joystick{
+    display:none; position:absolute; left:18px; bottom:18px; z-index:5;
+    width:116px; height:116px; border-radius:50%;
+    background:rgba(23,19,16,.45); border:1px solid rgba(250,245,236,.35);
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  .viewport.walking #joystick{display:block}
+  #joyKnob{
+    position:absolute; left:50%; top:50%; width:50px; height:50px;
+    border-radius:50%; transform:translate(-50%,-50%);
+    background:rgba(232,200,122,.9); border:1px solid rgba(23,19,16,.55);
+    box-shadow:0 4px 16px rgba(0,0,0,.45); pointer-events:none;
+  }
+  #walkHint{
+    display:none; position:absolute; right:14px; bottom:14px; z-index:5;
+    max-width:min(330px,calc(100% - 160px)); padding:8px 11px;
+    background:rgba(23,19,16,.78); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-size:12px; line-height:1.35; pointer-events:none;
+  }
+  .viewport.walking #walkHint{display:block}
+  @media (max-width:540px){
+    .view-controls{top:8px; left:8px}
+    .view-controls button{padding:6px 10px; font-size:12px}
+    #joystick{left:12px; bottom:12px; width:104px; height:104px}
+    #walkHint{right:8px; bottom:8px; max-width:calc(100% - 136px)}
+  }
   .viewport-fallback{
     display:none; position:absolute; inset:0; background:var(--floor);
     padding:24px; overflow:auto;
@@ -153,13 +205,21 @@
 <main>
   <div class="viewport" id="viewport">
     <div id="labels"></div>
+    <div class="view-controls" role="group" aria-label="Office camera mode">
+      <button id="orbitBtn" type="button" class="active" aria-pressed="true">Orbit</button>
+      <button id="walkBtn" type="button" aria-pressed="false">Walk inside</button>
+      <button id="fullscreenBtn" type="button">Fullscreen</button>
+    </div>
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="joystick" aria-label="Move joystick"><div id="joyKnob"></div></div>
+    <div id="walkHint">Left stick or WASD to move · Drag or mouse to look · Shift to run · Scroll to zoom</div>
     <div class="viewport-fallback" id="fallback">
       <h3>3D office could not load</h3>
       <p>The 3D view needs the Three.js library from its CDN. If you are offline or it was blocked, the live status below still works — pick a bot for details.</p>
       <div class="fb-list" id="fbList"></div>
     </div>
   </div>
-  <p class="orbit-hint">Drag to orbit around the office &nbsp;•&nbsp; Scroll to zoom &nbsp;•&nbsp; Click a robot or its name tag for details</p>
+  <p class="orbit-hint" id="cameraHint">Drag to orbit around the office &nbsp;•&nbsp; Scroll to zoom &nbsp;•&nbsp; Click a robot or its name tag for details</p>
   <section class="detail" id="detail" aria-live="polite"></section>
 
   <h2>Office log <span>— latest real entries, newest first</span></h2>
@@ -432,8 +492,86 @@ import * as THREE from 'three';
   scene.fog = new THREE.Fog(0x241a33, 55, 150);
 
   var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+  camera.rotation.order = "YXZ";
   var orbit = { theta: 0.785, phi: 0.92, radius: 46, target: new THREE.Vector3(0, 0.7, 4) };
   var orbitGoal = { theta: 0.785, phi: 0.92, radius: 46 };
+
+  // ----- first-person walk mode -----
+  // Same office, eye-level camera. Spawn in the hallway looking toward the
+  // trading/shop doorways, with Muse's office behind and clipping ahead.
+  var cameraMode = "orbit";
+  var walk = {
+    pos: new THREE.Vector3(1.5, 1.65, 5.35),
+    yaw: 0, pitch: -0.03,
+    velX: 0, velZ: 0, bobPhase: 0,
+    keys: {}, joyX: 0, joyY: 0
+  };
+  // Floor union: main rooms + hallway, Muse's office, clipping room.
+  var WALK_AREAS = [
+    { minX: -9.65, maxX: 9.65, minZ: -5.65, maxZ: 5.65 },
+    { minX: -3.15, maxX: 6.15, minZ: 5.4, maxZ: 17.65 },
+    { minX: -3.15, maxX: 6.15, minZ: -17.65, maxZ: -5.4 }
+  ];
+  // Walls and the biggest furniture pieces. Axis-separated movement below
+  // lets the camera slide along these instead of sticking to them.
+  var WALK_BLOCKERS = [
+    { minX: -0.12, maxX: 0.12, minZ: -6, maxZ: -1 },
+    { minX: -0.12, maxX: 0.12, minZ: 1, maxZ: 6 },
+    { minX: 2.88, maxX: 3.12, minZ: -6, maxZ: -1 },
+    { minX: 2.88, maxX: 3.12, minZ: 1, maxZ: 6 },
+    { minX: -10, maxX: 0.5, minZ: -6.27, maxZ: -6.03 },
+    { minX: 2.5, maxX: 10, minZ: -6.27, maxZ: -6.03 },
+    { minX: -7.1, maxX: -2.9, minZ: -5.45, maxZ: -4.55 },
+    { minX: 8.85, maxX: 9.75, minZ: 0.2, maxZ: 2.8 },
+    { minX: 5.45, maxX: 6.35, minZ: -14.1, maxZ: -9.9 },
+    { minX: 5.43, maxX: 6.47, minZ: 10.72, maxZ: 13.28 },
+    { minX: 0.25, maxX: 0.95, minZ: 14.0, maxZ: 14.6 },
+    { minX: 2.05, maxX: 2.75, minZ: 14.0, maxZ: 14.6 }
+  ];
+  DESK_SPOTS.forEach(function(spot){
+    var halfW = (spot.w || 2.3) / 2;
+    WALK_BLOCKERS.push({
+      minX: spot.x - halfW, maxX: spot.x + halfW,
+      minZ: spot.z - 0.575, maxZ: spot.z + 0.575
+    });
+  });
+  function walkableAt(x, z){
+    var inside = WALK_AREAS.some(function(a){
+      return x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ;
+    });
+    if(!inside) return false;
+    var r = 0.3;
+    return !WALK_BLOCKERS.some(function(b){
+      return x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r;
+    });
+  }
+  function updateWalk(dt){
+    var inputX = walk.joyX;
+    var inputZ = -walk.joyY;
+    if(walk.keys.KeyA || walk.keys.ArrowLeft) inputX -= 1;
+    if(walk.keys.KeyD || walk.keys.ArrowRight) inputX += 1;
+    if(walk.keys.KeyW || walk.keys.ArrowUp) inputZ += 1;
+    if(walk.keys.KeyS || walk.keys.ArrowDown) inputZ -= 1;
+    var len = Math.hypot(inputX, inputZ);
+    if(len > 1){ inputX /= len; inputZ /= len; }
+    var speed = (walk.keys.ShiftLeft || walk.keys.ShiftRight) ? 5.4 : 3.1;
+    var sin = Math.sin(walk.yaw), cos = Math.cos(walk.yaw);
+    // Camera forward on the floor is (-sin, -cos); right is (cos, -sin).
+    var wantX = (-sin * inputZ + cos * inputX) * speed;
+    var wantZ = (-cos * inputZ - sin * inputX) * speed;
+    var blend = 1 - Math.exp(-10 * dt);
+    walk.velX += (wantX - walk.velX) * blend;
+    walk.velZ += (wantZ - walk.velZ) * blend;
+    var nextX = walk.pos.x + walk.velX * dt;
+    if(walkableAt(nextX, walk.pos.z)) walk.pos.x = nextX; else walk.velX = 0;
+    var nextZ = walk.pos.z + walk.velZ * dt;
+    if(walkableAt(walk.pos.x, nextZ)) walk.pos.z = nextZ; else walk.velZ = 0;
+    var moving = Math.hypot(walk.velX, walk.velZ);
+    if(moving > 0.15) walk.bobPhase += dt * moving * 2.4;
+    var bob = moving > 0.15 ? Math.sin(walk.bobPhase) * 0.025 : 0;
+    camera.position.set(walk.pos.x, walk.pos.y + bob, walk.pos.z);
+    camera.rotation.set(walk.pitch, walk.yaw, 0);
+  }
 
   // ----- lights -----
   scene.add(new THREE.HemisphereLight(0xfaf5ec, 0x3a2f26, 1.5));
@@ -2188,39 +2326,159 @@ import * as THREE from 'three';
     }
   }
 
-  // ----- orbit (drag) + zoom (wheel) + click-to-select -----
+  // ----- camera controls: orbit + first-person walk + click-to-select -----
   var dom = renderer.domElement;
-  var dragging = false, moved = 0, lastX = 0, lastY = 0;
+  var dragging = false, moved = 0, lastX = 0, lastY = 0, dragPointerId = null;
   function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+  var orbitBtn = document.getElementById("orbitBtn");
+  var walkBtn = document.getElementById("walkBtn");
+  var fullscreenBtn = document.getElementById("fullscreenBtn");
+  var cameraHint = document.getElementById("cameraHint");
+  function setCameraMode(mode){
+    cameraMode = mode;
+    var walking = mode === "walk";
+    container.classList.toggle("walking", walking);
+    orbitBtn.classList.toggle("active", !walking);
+    walkBtn.classList.toggle("active", walking);
+    orbitBtn.setAttribute("aria-pressed", String(!walking));
+    walkBtn.setAttribute("aria-pressed", String(walking));
+    camera.fov = walking ? 68 : 40;
+    camera.near = walking ? 0.05 : 0.1;
+    camera.updateProjectionMatrix();
+    if(cameraHint){
+      cameraHint.textContent = walking
+        ? "Walk inside: left stick or WASD to move • Drag or mouse to look • Shift to run • Scroll to zoom • Tap a robot for details"
+        : "Drag to orbit around the office • Scroll to zoom • Click a robot or its name tag for details";
+    }
+    if(!walking){
+      walk.keys = {}; walk.joyX = 0; walk.joyY = 0; walk.velX = 0; walk.velZ = 0;
+      if(document.pointerLockElement === dom) document.exitPointerLock();
+    }
+  }
+  orbitBtn.addEventListener("click", function(){ setCameraMode("orbit"); });
+  walkBtn.addEventListener("click", function(){ setCameraMode("walk"); });
+  fullscreenBtn.addEventListener("click", function(){
+    if(document.fullscreenElement) document.exitFullscreen();
+    else if(container.requestFullscreen) container.requestFullscreen();
+  });
+  document.addEventListener("fullscreenchange", function(){ resize(); });
+
   dom.addEventListener("pointerdown", function(e){
+    if(cameraMode === "walk" && document.pointerLockElement === dom){
+      pickCenter();
+      return;
+    }
     dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
+    dragPointerId = e.pointerId;
     dom.setPointerCapture(e.pointerId);
     dom.classList.add("dragging");
   });
   dom.addEventListener("pointermove", function(e){
-    if(!dragging) return;
+    if(!dragging || e.pointerId !== dragPointerId) return;
     var dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
-    orbitGoal.theta -= dx * 0.005;
-    orbitGoal.phi = clamp(orbitGoal.phi - dy * 0.004, 0.35, 1.25);
+    if(cameraMode === "walk"){
+      walk.yaw -= dx * 0.0042;
+      walk.pitch = clamp(walk.pitch - dy * 0.0038, -1.35, 1.35);
+    } else {
+      orbitGoal.theta -= dx * 0.005;
+      orbitGoal.phi = clamp(orbitGoal.phi - dy * 0.004, 0.35, 1.25);
+    }
   });
-  dom.addEventListener("pointerup", function(e){
+  function endDrag(e){
+    if(e.pointerId !== dragPointerId) return;
     dragging = false;
+    dragPointerId = null;
     dom.classList.remove("dragging");
-    if(moved < 6) pick(e);
+    if(moved < 6){
+      pick(e);
+      // Desktop walk mode: a plain click captures the mouse for looking.
+      // Touch keeps drag-look + joystick, so only do this for a fine pointer.
+      if(cameraMode === "walk" && window.matchMedia("(pointer:fine)").matches &&
+         document.pointerLockElement !== dom && dom.requestPointerLock){
+        var lockResult = dom.requestPointerLock();
+        if(lockResult && lockResult.catch) lockResult.catch(function(){});
+      }
+    }
+  }
+  dom.addEventListener("pointerup", endDrag);
+  dom.addEventListener("pointercancel", endDrag);
+  document.addEventListener("mousemove", function(e){
+    if(cameraMode !== "walk" || document.pointerLockElement !== dom) return;
+    walk.yaw -= e.movementX * 0.0022;
+    walk.pitch = clamp(walk.pitch - e.movementY * 0.0022, -1.35, 1.35);
   });
   dom.addEventListener("wheel", function(e){
     e.preventDefault();
-    orbitGoal.radius = clamp(orbitGoal.radius * (1 + e.deltaY * 0.001), 10, 52);
+    if(cameraMode === "walk"){
+      camera.fov = clamp(camera.fov + e.deltaY * 0.03, 35, 75);
+      camera.updateProjectionMatrix();
+    } else {
+      orbitGoal.radius = clamp(orbitGoal.radius * (1 + e.deltaY * 0.001), 10, 52);
+    }
   }, { passive: false });
+
+  window.addEventListener("keydown", function(e){
+    if(cameraMode !== "walk") return;
+    var tag = e.target && e.target.tagName;
+    if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
+        "ShiftLeft","ShiftRight"].indexOf(e.code) >= 0){
+      walk.keys[e.code] = true;
+      e.preventDefault();
+    }
+  });
+  window.addEventListener("keyup", function(e){ walk.keys[e.code] = false; });
+  window.addEventListener("blur", function(){
+    walk.keys = {}; walk.joyX = 0; walk.joyY = 0;
+  });
+
+  // Touch / mouse joystick for walk mode. It captures its own pointer, so a
+  // second finger can drag on the scene to look around at the same time.
+  var joystick = document.getElementById("joystick");
+  var joyKnob = document.getElementById("joyKnob");
+  var joyPointerId = null;
+  function setJoystick(e){
+    var r = joystick.getBoundingClientRect();
+    var dx = e.clientX - (r.left + r.width / 2);
+    var dy = e.clientY - (r.top + r.height / 2);
+    var max = r.width / 2 - 8;
+    var len = Math.hypot(dx, dy);
+    if(len > max){ dx = dx / len * max; dy = dy / len * max; }
+    walk.joyX = dx / max;
+    walk.joyY = dy / max;
+    joyKnob.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
+  }
+  function resetJoystick(){
+    joyPointerId = null;
+    walk.joyX = 0; walk.joyY = 0;
+    joyKnob.style.transform = "translate(-50%,-50%)";
+  }
+  joystick.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    joyPointerId = e.pointerId;
+    joystick.setPointerCapture(e.pointerId);
+    setJoystick(e);
+  });
+  joystick.addEventListener("pointermove", function(e){
+    if(e.pointerId === joyPointerId) setJoystick(e);
+  });
+  joystick.addEventListener("pointerup", function(e){
+    if(e.pointerId === joyPointerId) resetJoystick();
+  });
+  joystick.addEventListener("pointercancel", function(e){
+    if(e.pointerId === joyPointerId) resetJoystick();
+  });
 
   var ray = new THREE.Raycaster();
   var ptr = new THREE.Vector2();
-  function pick(e){
+  function pickAt(clientX, clientY){
     var r = dom.getBoundingClientRect();
-    ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-    ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ptr.x = ((clientX - r.left) / r.width) * 2 - 1;
+    ptr.y = -((clientY - r.top) / r.height) * 2 + 1;
     ray.setFromCamera(ptr, camera);
     var hits = ray.intersectObjects(clickables, false);
     if(hits.length && hits[0].object.userData.botId){
@@ -2229,6 +2487,11 @@ import * as THREE from 'three';
       // Clicked empty space: hide the detail panel and the speech bubble.
       window.Office.selectBot(null);
     }
+  }
+  function pick(e){ pickAt(e.clientX, e.clientY); }
+  function pickCenter(){
+    var r = dom.getBoundingClientRect();
+    pickAt(r.left + r.width / 2, r.top + r.height / 2);
   }
 
   // ----- live data in / selection out -----
@@ -2261,15 +2524,27 @@ import * as THREE from 'three';
 
   // ----- labels projected from 3D every frame -----
   var projV = new THREE.Vector3();
+  var camDir = new THREE.Vector3();
+  var toBot = new THREE.Vector3();
   function updateLabels(){
     var w = container.clientWidth, h = container.clientHeight;
+    camera.getWorldDirection(camDir);
     Object.keys(bots).forEach(function(id){
       var els = labelEls[id];
       var b = bots[id];
+      // Hide tags behind the camera (projection alone mirrors them into
+      // view) and, in walk mode, tags for bots in far rooms.
+      toBot.set(
+        b.group.position.x - camera.position.x,
+        b.group.position.y + 1.85 - camera.position.y,
+        b.group.position.z - camera.position.z
+      );
+      var dist = toBot.length();
+      var inFront = dist > 0.01 && toBot.dot(camDir) / dist > 0.12;
       // Anchor above the bot's own height: a seated bot rides seatY higher,
       // so a fixed 1.85 put the tag pill right on its head/antenna.
       projV.set(b.group.position.x, b.group.position.y + 1.85, b.group.position.z).project(camera);
-      var show = projV.z < 1;
+      var show = projV.z < 1 && inFront && (cameraMode !== "walk" || dist < 11);
       var x = (projV.x * 0.5 + 0.5) * w;
       var y = (-projV.y * 0.5 + 0.5) * h;
       if(x < -40 || x > w + 40 || y < -20 || y > h + 40) show = false;
@@ -2302,16 +2577,20 @@ import * as THREE from 'three';
     requestAnimationFrame(animate);
     var dt = Math.min(clock.getDelta(), 0.05);
     var t = clock.elapsedTime;
-    orbit.theta += (orbitGoal.theta - orbit.theta) * 0.1;
-    orbit.phi += (orbitGoal.phi - orbit.phi) * 0.1;
-    orbit.radius += (orbitGoal.radius - orbit.radius) * 0.1;
-    var sp = Math.sin(orbit.phi), cp = Math.cos(orbit.phi);
-    camera.position.set(
-      orbit.target.x + orbit.radius * sp * Math.sin(orbit.theta),
-      orbit.target.y + orbit.radius * cp,
-      orbit.target.z + orbit.radius * sp * Math.cos(orbit.theta)
-    );
-    camera.lookAt(orbit.target);
+    if(cameraMode === "walk"){
+      updateWalk(dt);
+    } else {
+      orbit.theta += (orbitGoal.theta - orbit.theta) * 0.1;
+      orbit.phi += (orbitGoal.phi - orbit.phi) * 0.1;
+      orbit.radius += (orbitGoal.radius - orbit.radius) * 0.1;
+      var sp = Math.sin(orbit.phi), cp = Math.cos(orbit.phi);
+      camera.position.set(
+        orbit.target.x + orbit.radius * sp * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * cp,
+        orbit.target.z + orbit.radius * sp * Math.cos(orbit.theta)
+      );
+      camera.lookAt(orbit.target);
+    }
     Object.keys(bots).forEach(function(id){ stepRobot(bots[id], dt, t); });
     stepDog(dog, dt, t);
     stepDog(dog2, dt, t);
@@ -2324,6 +2603,9 @@ import * as THREE from 'three';
   }
 
   if(window.__officeData) updateStatus(window.__officeData);
+  // Direct link into first person: ?walk=1 (or ?mode=walk).
+  var params = new URLSearchParams(window.location.search);
+  if(params.get("walk") === "1" || params.get("mode") === "walk") setCameraMode("walk");
   window.__office3DReady = true;
   animate();
 })();
