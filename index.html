@@ -128,11 +128,29 @@
     color:var(--ink); font-size:12px; line-height:1.35; pointer-events:none;
   }
   .viewport.walking #walkHint{display:block}
+  #floorControls{
+    position:absolute; top:12px; right:12px; z-index:5;
+    display:flex; flex-direction:column; gap:6px; padding:8px;
+    background:rgba(23,19,16,.82); border:1px solid var(--line); border-radius:14px;
+    backdrop-filter:blur(6px);
+  }
+  #floorControls .floor-title{
+    color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.6px;
+    text-transform:uppercase; text-align:center; padding:0 4px 2px;
+  }
+  #floorControls button{
+    margin:0; padding:7px 12px; font-size:13px; text-align:left;
+    background:transparent; color:var(--ink); border-color:transparent;
+  }
+  #floorControls button.active{background:var(--accent); color:#241d18; border-color:var(--accent)}
+  #floorControls button:disabled{opacity:.55; cursor:wait}
   @media (max-width:540px){
     .view-controls{top:8px; left:8px}
     .view-controls button{padding:6px 10px; font-size:12px}
     #joystick{left:12px; bottom:12px; width:104px; height:104px}
     #walkHint{right:8px; bottom:8px; max-width:calc(100% - 136px)}
+    #floorControls{top:52px; right:8px; padding:6px}
+    #floorControls button{padding:6px 9px; font-size:12px}
   }
   .viewport-fallback{
     display:none; position:absolute; inset:0; background:var(--floor);
@@ -193,7 +211,7 @@
 <body>
 <header>
   <h1>Jaden's Virtual Office <span class="dot">•</span> Live Bot Status</h1>
-  <p class="sub">Twelve bots, four open zones on one platform in a grass field. Trading on the left, the shop on the right, Muse's office at the front, clipping at the back. Jim's desk sits in Muse's office — he makes the personal videos. Tom's desk sits in the shop room — he looks over the store and fixes what needs revision. Waiting bots take the couches; a bot that needs you comes to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a robot for details.</p>
+  <p class="sub">Twelve bots in one big office building in a grass field — Trading on floor 1, the Shop on floor 2, Clipping on floor 3, and Muse's office at the top with Jim. Tom's desk sits in the Shop — he looks over the store and fixes what needs revision. Ride the elevator with the floor buttons. Waiting bots take their floor's couch; a bot that needs you rides up to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a robot for details.</p>
   <div class="toolbar">
     <span class="stamp">Last updated: <b id="updated">loading…</b></span>
     <span class="countdown" id="countdown"></span>
@@ -210,9 +228,16 @@
       <button id="walkBtn" type="button" aria-pressed="false">Walk inside</button>
       <button id="fullscreenBtn" type="button">Fullscreen</button>
     </div>
+    <div id="floorControls" role="group" aria-label="Elevator floors">
+      <div class="floor-title">Elevator</div>
+      <button type="button" data-floor="office">Muse's Office</button>
+      <button type="button" data-floor="clipping">Clipping</button>
+      <button type="button" data-floor="shopify">Shop</button>
+      <button type="button" data-floor="trading" class="active">Trading</button>
+    </div>
     <div id="crosshair" aria-hidden="true"></div>
     <div id="joystick" aria-label="Move joystick"><div id="joyKnob"></div></div>
-    <div id="walkHint">Left stick or WASD to move · Drag or mouse to look · Shift to run · Scroll to zoom</div>
+    <div id="walkHint">Left stick or WASD to move · Drag or mouse to look · Shift to run · Elevator buttons ride between floors</div>
     <div class="viewport-fallback" id="fallback">
       <h3>3D office could not load</h3>
       <p>The 3D view needs the Three.js library from its CDN. If you are offline or it was blocked, the live status below still works — pick a bot for details.</p>
@@ -446,20 +471,34 @@ import * as THREE from 'three';
   // that the clipping room is 10 wide x 12 deep like the trading room:
   // two back desks at z -14.6, two front desks at z -9.4, all on the
   // room's x=1.5 centre lane (desks at lane ± 2.5, like the trading room).
-  var DESK_SPOTS = [
-    { id: "scanner", x: -7.5, z: -2.6, room: "trading" },
-    { id: "paper",   x: -2.5, z: -2.6, room: "trading" },
-    { id: "bell",    x: -7.5, z:  2.6, room: "trading" },
-    { id: "keeper",  x:  6.5, z: -2.6, room: "shopify" },
-    { id: "ledger",  x: -2.5, z:  2.6, room: "trading" },
-    { id: "muse",    x:  1.5, z: 15.9, room: "office", rotY: Math.PI, w: 3.8, ringR: 2.05, screenW: 1.5, kbW: 1.1 },
-    { id: "clip1",   x: -1, z: -14.6, room: "clipping" },
-    { id: "clip2",   x:  4, z: -14.6, room: "clipping" },
-    { id: "clip3",   x: -1, z: -9.4, room: "clipping" },
-    { id: "clip4",   x:  4, z: -9.4, room: "clipping" },
-    { id: "jim",     x: -1.2, z: 8.5, room: "office" },
-    { id: "tom",     x:  6.5, z:  4.8, room: "shopify" }
+  // One big office building in the field (Dec 21): each group gets its
+  // own floor, spread out across a 22 x 15 floor plate. Muse is at the
+  // top. A working elevator (front-right shaft) carries Jaden and the
+  // bots between floors; the buttons are the floor names.
+  var FLOORS = [
+    { room: "trading",  name: "Trading",       y: 0,    color: 0x4f8ff7 },
+    { room: "shopify",  name: "Shop",          y: 4.6,  color: 0x2dd4bf },
+    { room: "clipping", name: "Clipping",      y: 9.2,  color: 0xfb923c },
+    { room: "office",   name: "Muse's Office", y: 13.8, color: 0xe8c87a }
   ];
+  var FLOOR_Y = {};
+  FLOORS.forEach(function(f){ FLOOR_Y[f.room] = f.y; });
+  var ELEVATOR = { x: 9.3, z: 5.9 };
+  var DESK_SPOTS = [
+    { id: "scanner", x: -6, z: -3, room: "trading" },
+    { id: "paper",   x:  6, z: -3, room: "trading" },
+    { id: "bell",    x: -6, z:  3, room: "trading" },
+    { id: "keeper",  x: -5, z:  0, room: "shopify" },
+    { id: "ledger",  x:  6, z:  3, room: "trading" },
+    { id: "muse",    x:  0, z:  4.8, room: "office", rotY: Math.PI, w: 3.8, ringR: 2.05, screenW: 1.5, kbW: 1.1 },
+    { id: "clip1",   x: -6, z: -3, room: "clipping" },
+    { id: "clip2",   x:  6, z: -3, room: "clipping" },
+    { id: "clip3",   x: -6, z:  3, room: "clipping" },
+    { id: "clip4",   x:  6, z:  3, room: "clipping" },
+    { id: "jim",     x: -6.5, z: -2.5, room: "office" },
+    { id: "tom",     x:  5, z:  0, room: "shopify" }
+  ];
+  DESK_SPOTS.forEach(function(spot){ spot.y = FLOOR_Y[spot.room]; });
   // The nine walkable bots (Muse never leaves his desk — the jelly is
   // built separately below).
   var ROBOT_SPOTS = DESK_SPOTS.filter(function(s){ return s.id !== "muse"; });
@@ -467,10 +506,10 @@ import * as THREE from 'three';
   // their room's lane and the z=0 aisle through the hallway doorways. The
   // clipping room shares the hallway's x=1.5 spine (its doorway is on it).
   var ROOMS = {
-    trading: { cx: -5 },
-    shopify: { cx: 4.5 },
-    office:  { cx: 1.5 },
-    clipping: { cx: 1.5 }
+    trading: { cx: 0 },
+    shopify: { cx: 0 },
+    office:  { cx: 0 },
+    clipping: { cx: 0 }
   };
 
   var container = document.getElementById("viewport");
@@ -499,42 +538,41 @@ import * as THREE from 'three';
   scene.background = new THREE.Color(0x9fcbe8);
   scene.fog = new THREE.Fog(0xcfe6f2, 70, 170);
 
-  var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 180);
   camera.rotation.order = "YXZ";
-  var orbit = { theta: 0.785, phi: 0.92, radius: 46, target: new THREE.Vector3(0, 0.7, 4) };
-  var orbitGoal = { theta: 0.785, phi: 0.92, radius: 46 };
+  var orbit = { theta: 0.785, phi: 0.98, radius: 54, target: new THREE.Vector3(0, 7.2, 0) };
+  var orbitGoal = { theta: 0.785, phi: 0.98, radius: 54 };
 
   // ----- first-person walk mode -----
   // Same office, eye-level camera. Spawn in the hallway looking toward the
   // trading/shop doorways, with Muse's office behind and clipping ahead.
   var cameraMode = "orbit";
   var walk = {
-    pos: new THREE.Vector3(1.5, 1.65, 5.35),
+    pos: new THREE.Vector3(0, 1.65, 6.3),
+    floorY: 0, eyeY: 1.65,
     yaw: 0, pitch: -0.03,
     velX: 0, velZ: 0, bobPhase: 0,
     keys: {}, joyX: 0, joyY: 0
   };
   // Floor union: main rooms + hallway, Muse's office, clipping room.
   var WALK_AREAS = [
-    { minX: -9.65, maxX: 9.65, minZ: -5.65, maxZ: 5.65 },
-    { minX: -3.15, maxX: 6.15, minZ: 5.4, maxZ: 17.65 },
-    { minX: -3.15, maxX: 6.15, minZ: -17.65, maxZ: -5.4 }
+    { minX: -10.65, maxX: 10.65, minZ: -7.15, maxZ: 7.15 }
   ];
   // The biggest furniture pieces. Axis-separated movement below
   // lets the camera slide along these instead of sticking to them.
   var WALK_BLOCKERS = [
-    { minX: -7.1, maxX: -2.9, minZ: -5.45, maxZ: -4.55 },
-    { minX: 8.85, maxX: 9.75, minZ: 0.2, maxZ: 2.8 },
-    { minX: 5.45, maxX: 6.35, minZ: -14.1, maxZ: -9.9 },
-    { minX: 5.43, maxX: 6.47, minZ: 10.72, maxZ: 13.28 },
-    { minX: 0.25, maxX: 0.95, minZ: 14.0, maxZ: 14.6 },
-    { minX: 2.05, maxX: 2.75, minZ: 14.0, maxZ: 14.6 }
+    { minX: -2.3, maxX: 2.3, minZ: -6.75, maxZ: -5.65, y: 0 },
+    { minX: 9.05, maxX: 10.15, minZ: -1.3, maxZ: 1.3, y: 4.6 },
+    { minX: -2.3, maxX: 2.3, minZ: -6.75, maxZ: -5.65, y: 9.2 },
+    { minX: 9.05, maxX: 10.15, minZ: -1.3, maxZ: 1.3, y: 13.8 },
+    { minX: -1.4, maxX: -0.6, minZ: 2.0, maxZ: 2.8, y: 13.8 },
+    { minX: 0.6, maxX: 1.4, minZ: 2.0, maxZ: 2.8, y: 13.8 }
   ];
   DESK_SPOTS.forEach(function(spot){
     var halfW = (spot.w || 2.3) / 2;
     WALK_BLOCKERS.push({
       minX: spot.x - halfW, maxX: spot.x + halfW,
-      minZ: spot.z - 0.575, maxZ: spot.z + 0.575
+      minZ: spot.z - 0.575, maxZ: spot.z + 0.575, y: spot.y
     });
   });
   function onOfficeFloor(x, z){
@@ -543,11 +581,15 @@ import * as THREE from 'three';
     });
   }
   function walkableAt(x, z){
-    // Open field around the office platform, out to a soft boundary.
     if(x < -30 || x > 30 || z < -30 || z > 30) return false;
+    // Upstairs, the glass railing keeps you on your floor — the
+    // elevator is the way down. On the ground floor you can step
+    // out of the building and walk the field.
+    if(walk.floorY > 0 && !onOfficeFloor(x, z)) return false;
     var r = 0.3;
     return !WALK_BLOCKERS.some(function(b){
-      return x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r;
+      return Math.abs((b.y || 0) - walk.floorY) < 0.1 &&
+        x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r;
     });
   }
   function updateWalk(dt){
@@ -574,7 +616,7 @@ import * as THREE from 'three';
     var moving = Math.hypot(walk.velX, walk.velZ);
     if(moving > 0.15) walk.bobPhase += dt * moving * 2.4;
     var bob = moving > 0.15 ? Math.sin(walk.bobPhase) * 0.025 : 0;
-    var eyeY = onOfficeFloor(walk.pos.x, walk.pos.z) ? walk.pos.y : walk.pos.y - 0.5;
+    var eyeY = onOfficeFloor(walk.pos.x, walk.pos.z) ? walk.floorY + 1.65 : 1.13;
     walk.eyeY = walk.eyeY === undefined ? eyeY : walk.eyeY + (eyeY - walk.eyeY) * Math.min(1, dt * 7);
     camera.position.set(walk.pos.x, walk.eyeY + bob, walk.pos.z);
     camera.rotation.set(walk.pitch, walk.yaw, 0);
@@ -583,16 +625,18 @@ import * as THREE from 'three';
   // ----- lights -----
   scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x5d7a45, 1.65));
   var sun = new THREE.DirectionalLight(0xfff3d6, 2.2);
-  sun.position.set(8, 14, 6);
+  sun.position.set(20, 34, 16);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -24; sun.shadow.camera.right = 24;
-  sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
-  sun.shadow.camera.far = 60;
+  sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
+  sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
+  sun.shadow.camera.far = 110;
   scene.add(sun);
-  var warm = new THREE.PointLight(C.accent, 28, 26, 1.8);
-  warm.position.set(0, 5.5, 0);
-  scene.add(warm);
+  FLOORS.forEach(function(f){
+    var warm = new THREE.PointLight(C.accent, 16, 24, 1.8);
+    warm.position.set(0, f.y + 3.6, 0);
+    scene.add(warm);
+  });
 
   // ----- helpers -----
   function box(w, h, d, color, opts){
@@ -613,69 +657,117 @@ import * as THREE from 'three';
     return mesh;
   }
 
-  // ----- floor, walls, decor -----
-  // Three floor slabs: trading room (10 wide), hallway (3), shop room (7).
-  [[-5, 10], [1.5, 3], [6.5, 7]].forEach(function(f){
-    var slab = box(f[1], 0.5, 12, C.floor);
-    slab.position.set(f[0], -0.25, 0);
+  // ----- the office building -----
+  // Four open floor plates (22 x 15) stacked in the field, glass
+  // railings, corner columns, a pergola roof, and a glass elevator
+  // shaft at the front-right corner. Floor tops sit exactly at each
+  // FLOORS y so desks/bots/walk heights line up.
+  var glassMat = new THREE.MeshStandardMaterial({
+    color: 0xbfe3f2, transparent: true, opacity: 0.22,
+    roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  var frameMat = new THREE.MeshStandardMaterial({ color: 0x2a2521, roughness: 0.55, metalness: 0.35 });
+  function frameBox(w, h, d, x, y, z){
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), frameMat);
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  }
+  FLOORS.forEach(function(f){
+    var slab = box(22, 0.45, 15, C.floor);
+    slab.position.set(0, f.y - 0.225, 0);
     slab.castShadow = false;
     scene.add(slab);
+    // coloured floor edge trim on the front, so each floor reads
+    // from outside: Trading blue, Shop teal, Clipping orange, Muse gold.
+    var trim = box(22, 0.16, 0.12, f.color, { emissive: f.color, emissiveIntensity: 0.5 });
+    trim.position.set(0, f.y - 0.1, 7.52);
+    scene.add(trim);
+    // tile seams
+    for(var sx = -9; sx <= 9; sx += 3){
+      var seam = box(0.035, 0.012, 15, 0x1a1512);
+      seam.position.set(sx, f.y + 0.006, 0); seam.castShadow = false;
+      scene.add(seam);
+    }
+    for(var sz = -6; sz <= 6; sz += 3){
+      var seam2 = box(22, 0.012, 0.035, 0x1a1512);
+      seam2.position.set(0, f.y + 0.006, sz); seam2.castShadow = false;
+      scene.add(seam2);
+    }
+    // centre rug
+    var rug = box(7, 0.03, 4, C.rug);
+    rug.position.set(0, f.y + 0.015, 0); rug.castShadow = false;
+    scene.add(rug);
+    // glass railings: front (gap at the elevator lobby is inside the
+    // shaft, so the front run stops short of it), back, and sides.
+    function railing(w, d, x, z){
+      var panel = new THREE.Mesh(new THREE.BoxGeometry(w, 1.0, d), glassMat);
+      panel.position.set(x, f.y + 0.55, z);
+      scene.add(panel);
+      frameBox(w === 0.06 ? 0.1 : w, 0.07, d === 0.06 ? 0.1 : d, x, f.y + 1.08, z);
+    }
+    railing(18.6, 0.06, -1.6, 7.42);          // front, clear of elevator
+    railing(22, 0.06, 0, -7.42);              // back
+    railing(0.06, 15, -10.92, 0);             // left
+    railing(0.06, 9.6, 10.92, -2.6);          // right, clear of elevator
   });
-  // Muse's office at the end of the hallway (x -3.5..6.5, z 6..18) —
-  // expanded Nov 11 to 10 wide x 12 deep, same size as the trading room.
-  var officeSlab = box(10, 0.5, 12, C.floor);
-  officeSlab.position.set(1.5, -0.25, 12);
-  officeSlab.castShadow = false;
-  scene.add(officeSlab);
-  // Clipping room at the back end of the hallway (x -3.5..6.5, z -18..-6) —
-  // the same 10 wide x 12 deep as the trading room. Like Muse's office it
-  // is an open platform, no walls, so it's easy to see in. Reached from
-  // the hallway through the doorway in the back wall.
-  var clipSlab = box(10, 0.5, 12, C.floor);
-  clipSlab.position.set(1.5, -0.25, -12);
-  clipSlab.castShadow = false;
-  scene.add(clipSlab);
-  // tile seams inside the clipping room (same grid as the main rooms)
-  [[-2, -12, 0.035, 12], [0, -12, 0.035, 12], [2, -12, 0.035, 12], [4, -12, 0.035, 12]].forEach(function(s){
-    var seam = box(s[2], 0.012, s[3], 0x1a1512);
-    seam.position.set(s[0], 0.006, s[1]); seam.castShadow = false;
-    scene.add(seam);
-  });
-  [-9, -12, -15].forEach(function(z){
-    var seamC = box(10, 0.012, 0.035, 0x1a1512);
-    seamC.position.set(1.5, 0.006, z); seamC.castShadow = false;
-    scene.add(seamC);
-  });
-  // tile seams inside the office
-  [[0, 8.75, 0.035, 5.5], [3, 8.75, 0.035, 5.5]].forEach(function(s){
-    var seam = box(s[2], 0.012, s[3], 0x1a1512);
-    seam.position.set(s[0], 0.006, s[1]); seam.castShadow = false;
-    scene.add(seam);
-  });
-  var seamO = box(5, 0.012, 0.035, 0x1a1512);
-  seamO.position.set(1.5, 0.006, 9); seamO.castShadow = false;
-  scene.add(seamO);
-  // tile seams
-  [-9, -6, -3, 0, 3, 6, 9].forEach(function(x){
-    var seam = box(0.035, 0.012, 12, 0x1a1512);
-    seam.position.set(x, 0.006, 0); seam.castShadow = false;
-    scene.add(seam);
-  });
-  [-4, -2, 0, 2, 4].forEach(function(z){
-    var seam = box(20, 0.012, 0.035, 0x1a1512);
-    seam.position.set(0, 0.006, z); seam.castShadow = false;
-    scene.add(seam);
-  });
-  // centre rug in the trading room
-  var rug = box(6, 0.03, 3.2, C.rug);
-  rug.position.set(-5, 0.015, 0); rug.castShadow = false;
-  scene.add(rug);
-  // rug runner down the hallway, extended through the back doorway into
-  // the clipping room all the way to its far wall (x 0.6..2.4 stays inside
-  // the 2-wide doorway; it runs under the YouTube floor logo at z -12)
-  var runner = box(1.8, 0.02, 22.5, 0x33291f);
-  runner.position.set(1.5, 0.01, -6.75); runner.castShadow = false;
-  scene.add(runner);
+  // Corner + mid columns, ground to roof.
+  [[-10.8,-7.3],[10.8,-7.3],[-10.8,7.3],[0,-7.3],[0,7.3],[-10.8,0],[10.8,-2.6]]
+    .forEach(function(c){ frameBox(0.34, 18.6, 0.34, c[0], 8.8, c[1]); });
+  // Pergola roof over Muse's floor.
+  for(var bx = -10; bx <= 10; bx += 2.5) frameBox(0.28, 0.3, 15.4, bx, 18.55, 0);
+  frameBox(22.4, 0.35, 0.4, 0, 18.4, 7.55);
+  frameBox(22.4, 0.35, 0.4, 0, 18.4, -7.55);
+  frameBox(0.4, 0.35, 15.4, -11.05, 18.4, 0);
+  frameBox(0.4, 0.35, 15.4, 11.05, 18.4, 0);
+
+  // ----- elevator: glass shaft + moving cab -----
+  var elevatorCab = new THREE.Group();
+  (function buildElevator(){
+    var ex = ELEVATOR.x, ez = ELEVATOR.z;
+    // shaft frame posts + top cap
+    [[-1.1,-1.1],[1.1,-1.1],[-1.1,1.1],[1.1,1.1]].forEach(function(c){
+      frameBox(0.18, 18.6, 0.18, ex + c[0], 8.8, ez + c[1]);
+    });
+    frameBox(2.6, 0.4, 2.6, ex, 18.55, ez);
+    // shaft glass on the outer faces (front + right), open toward the
+    // floor lobby on the left/back so bots and Jaden can step in.
+    var frontGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 18.2, 0.06), glassMat);
+    frontGlass.position.set(ex, 8.6, ez + 1.1);
+    scene.add(frontGlass);
+    var rightGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 18.2, 2.2), glassMat);
+    rightGlass.position.set(ex + 1.1, 8.6, ez);
+    scene.add(rightGlass);
+    // cab: floor plate, back + side glass, ceiling with warm light,
+    // gold trim. The cab group rides at the current floor's y.
+    var cabFloor = box(2.0, 0.14, 2.0, 0x3a2f26);
+    cabFloor.position.y = 0.07;
+    elevatorCab.add(cabFloor);
+    var cabTrim = box(2.04, 0.08, 2.04, C.accent, { emissive: C.accent, emissiveIntensity: 0.6 });
+    cabTrim.position.y = 0.16;
+    elevatorCab.add(cabTrim);
+    var cabBack = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.5, 0.06), glassMat);
+    cabBack.position.set(0, 1.4, 0.97);
+    elevatorCab.add(cabBack);
+    var cabSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.5, 2.0), glassMat);
+    cabSide.position.set(0.97, 1.4, 0);
+    elevatorCab.add(cabSide);
+    var cabRoof = box(2.1, 0.14, 2.1, 0x2a2521);
+    cabRoof.position.y = 2.72;
+    elevatorCab.add(cabRoof);
+    var cabLight = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffd9a0, emissiveIntensity: 1.8 }));
+    cabLight.position.y = 2.63;
+    elevatorCab.add(cabLight);
+    [[-0.97,-0.97],[0.97,-0.97],[-0.97,0.97],[0.97,0.97]].forEach(function(c){
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.65, 0.1), frameMat);
+      post.position.set(c[0], 1.4, c[1]);
+      post.castShadow = true;
+      elevatorCab.add(post);
+    });
+    elevatorCab.position.set(ex, 0, ez);
+    scene.add(elevatorCab);
+  })();
 
   // ----- floor logos: one big flat decal per room, drawn on canvas -----
   // (same canvas-texture pattern as the city facades and the wall art).
@@ -712,7 +804,7 @@ import * as THREE from 'three';
     ctx.closePath();
   }
   // Trading room: TradingView "TV" in TradingView blue (#2962FF)
-  floorLogo(3.0, 1.5, -5, 4.5, function(ctx, W, H){
+  floorLogo(3.0, 1.5, 0, 0, function(ctx, W, H){
     ctx.fillStyle = "#2962FF";
     ctx.font = "900 " + Math.round(H * 0.82) + "px Arial, sans-serif";
     ctx.textAlign = "center";
@@ -720,7 +812,7 @@ import * as THREE from 'three';
     ctx.fillText("TV", W / 2, H / 2 + H * 0.04);
   });
   // Shop room: Shopify shopping bag in Shopify green (#95BF47)
-  floorLogo(2.2, 2.2, 5.8, 2.8, function(ctx, W, H){
+  floorLogo(2.2, 2.2, 0, 0, function(ctx, W, H){
     var cx = W / 2;
     ctx.strokeStyle = "#95BF47";
     ctx.lineWidth = H * 0.055;
@@ -738,10 +830,10 @@ import * as THREE from 'three';
     ctx.lineTo(cx + W * 0.30, H * 0.34);
     ctx.closePath();
     ctx.fill();
-  });
+  }, FLOOR_Y.shopify + 0.05);
   // Clipping room: YouTube play button — red rounded rect, white triangle
   // (y 0.05 — raised to clear the hallway runner rug underneath)
-  floorLogo(2.0, 1.3, 1.5, -12, function(ctx, W, H){
+  floorLogo(2.0, 1.3, 0, 0, function(ctx, W, H){
     ctx.fillStyle = "#FF0000";
     rr(ctx, W * 0.06, H * 0.10, W * 0.88, H * 0.80, H * 0.18);
     ctx.fill();
@@ -752,14 +844,14 @@ import * as THREE from 'three';
     ctx.lineTo(W * 0.66, H * 0.50);
     ctx.closePath();
     ctx.fill();
-  }, 0.05);
+  }, FLOOR_Y.clipping + 0.05);
 
-  // ----- open space: no walls -----
+  // ----- open floors: glass railings, no walls -----
   // Jaden, Dec 20: the layout is open-plan now — window walls, hallway
   // divider walls, ceiling beams and gold trim are all gone. The rooms
   // read as zones on one platform sitting in a grass field (below).
 
-  function plant(x, z){
+  function plant(x, z, y){
     var g = new THREE.Group();
     var pot = cyl(0.28, 0.22, 0.45, 0x4a3f35);
     pot.position.y = 0.22;
@@ -771,13 +863,14 @@ import * as THREE from 'three';
       cone.castShadow = true;
       g.add(cone);
     });
-    g.position.set(x, 0, z);
+    g.position.set(x, y || 0, z);
     scene.add(g);
   }
-  plant(-8.2, -5.1);
-  plant(8.2, -5.1);
-  plant(-8.2, 5.1);
-  plant(8.2, 5.1);
+  FLOORS.forEach(function(f){
+    plant(-10.2, -6.6, f.y);
+    plant(-10.2, 6.6, f.y);
+    plant(10.2, -6.6, f.y);
+  });
 
   // ----- daytime sky + grass field -----
   function mulberry32(a){
@@ -905,16 +998,15 @@ import * as THREE from 'three';
     b.castShadow = true;
     scene.add(b);
   }
-  [[-11,-7,1.2],[11,-7,1.1],[-11,7,1.0],[11,7,1.25],[-5,-19.5,1.15],
-   [8,-19.5,1.0],[-5,19.5,1.1],[8,19.5,1.2]].forEach(function(b){ bush(b[0], b[1], b[2]); });
+  [[-12.5,-8.5,1.2],[12.5,-8.5,1.1],[-12.5,8.5,1.0],[12.5,8.5,1.25],
+   [-6,-9.5,1.15],[6,-9.5,1.0],[-7,9.5,1.1],[7,9.5,1.2]].forEach(function(b){ bush(b[0], b[1], b[2]); });
   // Wildflowers scattered on the grass, never on the platform.
   var flowerRnd = mulberry32(777);
   var flowerCols = [0xffffff, 0xfacc15, 0xf9a8d4, 0xc4b5fd];
   var placedFlowers = 0, flowerGuard = 0;
   while(placedFlowers < 170 && flowerGuard++ < 900){
     var fx = (flowerRnd() - 0.5) * 56, fz = (flowerRnd() - 0.5) * 56;
-    var onPlatform = (fx > -10.6 && fx < 10.6 && fz > -6.6 && fz < 6.6) ||
-      (fx > -4.1 && fx < 7.1 && fz > -18.6 && fz < 18.6);
+    var onPlatform = (fx > -11.6 && fx < 11.6 && fz > -8.1 && fz < 8.1);
     if(onPlatform) continue;
     var flower = new THREE.Mesh(new THREE.SphereGeometry(0.07, 7, 6),
       new THREE.MeshStandardMaterial({
@@ -927,13 +1019,13 @@ import * as THREE from 'three';
   for(var stone = 0; stone < 7; stone++){
     var st = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.09, 9),
       new THREE.MeshStandardMaterial({ color: 0xb8b2a4, roughness: 0.95, flatShading: true }));
-    st.position.set(1.5 + (stone % 2 ? 0.22 : -0.22), -0.48, 19.2 + stone * 1.35);
+    st.position.set((stone % 2 ? 0.22 : -0.22), -0.48, 8.6 + stone * 1.35);
     st.receiveShadow = true;
     scene.add(st);
   }
   // Zone signs (Nazreen's room signs, adapted): standing boards naming
   // each open zone so the layout reads at a glance from orbit or on foot.
-  function zoneSign(text, x, z, rotY, color){
+  function zoneSign(text, x, z, rotY, color, y){
     var cv = document.createElement("canvas");
     cv.width = 512; cv.height = 128;
     var ctx = cv.getContext("2d");
@@ -965,14 +1057,15 @@ import * as THREE from 'three';
       if(dz < 0) face.rotation.y = Math.PI;
       g.add(face);
     });
-    g.position.set(x, 0, z);
+    g.position.set(x, y || 0, z);
     g.rotation.y = rotY;
     scene.add(g);
   }
-  zoneSign("TRADING", -5, 5.8, 0, "#4f8ff7");
-  zoneSign("SHOP", 6.5, 5.8, 0, "#2dd4bf");
-  zoneSign("CLIPPING", -2.9, -6.5, 0.25, "#fb923c");
-  zoneSign("CLAUDE'S OFFICE", -2.9, 6.5, -0.25, "#e8c87a");
+  // Floor name signs on the front facade, one per floor.
+  zoneSign("TRADING", -7.5, 7.7, 0, "#4f8ff7", FLOOR_Y.trading);
+  zoneSign("SHOP", -7.5, 7.7, 0, "#2dd4bf", FLOOR_Y.shopify);
+  zoneSign("CLIPPING", -7.5, 7.7, 0, "#fb923c", FLOOR_Y.clipping);
+  zoneSign("CLAUDE'S OFFICE", -7.5, 7.7, 0, "#e8c87a", FLOOR_Y.office);
   // Drifting low-poly clouds.
   var clouds = [];
   function cloud(x, y, z, scale){
@@ -1028,7 +1121,7 @@ import * as THREE from 'three';
   // Trading-room sofa: 4 seats along the back wall (z -5), facing +z into
   // the room. Waiting trading bots sit here, one seat each.
   var sofaT = buildSofa(4);
-  sofaT.position.set(-5, 0, -5.0);
+  sofaT.position.set(0, FLOOR_Y.trading, -6.2);
   sofaT.rotation.y = Math.PI;
   scene.add(sofaT);
   // Small coffee table at the left end of the trading sofa. It sits beside
@@ -1051,7 +1144,7 @@ import * as THREE from 'three';
       tb(0.06, 0.4, 0.06, tm, p[0], 0.21, p[1]);
     });
     tb(0.28, 0.04, 0.2, new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.8 }), -0.25, 0.47, 0);
-    t.position.set(-8.0, 0, -4.4);
+    t.position.set(-4.2, FLOOR_Y.trading, -6.0);
     scene.add(t);
   })();
 
@@ -1059,7 +1152,7 @@ import * as THREE from 'three';
   // rug + floor lamp. Sofa faces -x into the room; lives at x 7.5..9.9,
   // z -0.3..3.3 — clear of George's walk lane (cx 4.5) and the z=0 aisle.
   var loungeRug = box(2.4, 0.02, 3.6, 0x33291f);
-  loungeRug.position.set(8.7, 0.01, 1.5);
+  loungeRug.position.set(8.7, FLOOR_Y.shopify + 0.01, 0);
   loungeRug.castShadow = false;
   scene.add(loungeRug);
   var sofa = new THREE.Group();
@@ -1088,7 +1181,7 @@ import * as THREE from 'three';
   var pillow = sofaBox(0.42, 0.42, 0.14,
     new THREE.MeshStandardMaterial({ color: C.accent, roughness: 0.85 }), -0.75, 0.87, 0.22);
   pillow.rotation.z = 0.15; pillow.rotation.x = -0.1;
-  sofa.position.set(9.3, 0, 1.5);
+  sofa.position.set(9.6, FLOOR_Y.shopify, 0);
   sofa.rotation.y = Math.PI / 2;
   scene.add(sofa);
   // Coffee table in front of the sofa, with a book and a small succulent.
@@ -1118,12 +1211,12 @@ import * as THREE from 'three';
   sprout.position.set(0.35, 0.66, 0.05);
   sprout.castShadow = true;
   table.add(sprout);
-  table.position.set(8.3, 0, 1.5);
+  table.position.set(8.2, FLOOR_Y.shopify, 0);
   table.rotation.y = Math.PI / 2;
   scene.add(table);
   // Floor lamps: one by the sofa with a real warm light, one by the left
   // wall (emissive only) — both clear of the walk lanes.
-  function floorLamp(x, z, withLight){
+  function floorLamp(x, z, withLight, y){
     var g = new THREE.Group();
     var base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.04, 16),
       new THREE.MeshStandardMaterial({ color: 0x1f1a16, roughness: 0.6, metalness: 0.4 }));
@@ -1148,11 +1241,13 @@ import * as THREE from 'three';
       pl.position.y = 1.5;
       g.add(pl);
     }
-    g.position.set(x, 0, z);
+    g.position.set(x, y || 0, z);
     scene.add(g);
   }
-  floorLamp(8.9, 3.2, true);
-  floorLamp(-8.5, 3.4, false);
+  floorLamp(9.9, 2.4, true, FLOOR_Y.shopify);
+  floorLamp(-9.9, 5.8, false, FLOOR_Y.trading);
+  floorLamp(9.9, -5.8, false, FLOOR_Y.clipping);
+  floorLamp(-9.9, -5.8, true, FLOOR_Y.office);
   // Console + bottles against the back wall (z -5.45..-5.95 — clear of the
   // back lane and Bell's desk).
   var sideboard = new THREE.Group();
@@ -1183,7 +1278,7 @@ import * as THREE from 'three';
     gl.position.set(0, 0.95, gz);
     sideboard.add(gl);
   });
-  sideboard.position.set(5.5, 0, -5.7);
+  sideboard.position.set(-9.9, FLOOR_Y.trading, 0);
   sideboard.rotation.y = Math.PI / 2;
   scene.add(sideboard);
   // Wall art — the big canvas hangs on the back wall and a smaller one on
@@ -1228,14 +1323,14 @@ import * as THREE from 'three';
 
   // ----- Muse's office decor -----
   var officeRug = box(4.5, 0.02, 3.5, 0x33291f);
-  officeRug.position.set(1.5, 0.01, 13.5);
+  officeRug.position.set(0, FLOOR_Y.office + 0.01, 3.2);
   officeRug.castShadow = false;
   scene.add(officeRug);
-  plant(6.0, 15.0);
-  floorLamp(6.0, 6.6, true);
+  plant(6.5, 6.6, FLOOR_Y.office);
+  floorLamp(6.5, -6.2, true, FLOOR_Y.office);
   // Small 2-seat couch along the office's right edge (faces -x into the room).
   var sofaO = buildSofa(2);
-  sofaO.position.set(5.95, 0, 12.0);
+  sofaO.position.set(9.6, FLOOR_Y.office, 0);
   sofaO.rotation.y = Math.PI / 2;   // face -x into the room (was -PI/2: faced the wall)
   scene.add(sofaO);
   // Two guest chairs facing Muse's big desk (z 14.3, facing +z). A bot that
@@ -1263,11 +1358,11 @@ import * as THREE from 'three';
     return g;
   }
   var chairA = buildChair();
-  chairA.position.set(0.6, 0, 14.3);
+  chairA.position.set(-1, FLOOR_Y.office, 2.4);
   chairA.rotation.y = Math.PI;
   scene.add(chairA);
   var chairB = buildChair();
-  chairB.position.set(2.4, 0, 14.3);
+  chairB.position.set(1, FLOOR_Y.office, 2.4);
   chairB.rotation.y = Math.PI;
   scene.add(chairB);
   // Muse's office chair (backrest on local +z, behind him as he faces -z).
@@ -1290,7 +1385,7 @@ import * as THREE from 'three';
     return g;
   }
   var museChair = buildOfficeChair();
-  museChair.position.set(1.5, 0, 17.65);
+  museChair.position.set(0, FLOOR_Y.office, 6.15);
   scene.add(museChair);
 
   // ----- Clipping room (YouTube) decor -----
@@ -1298,8 +1393,8 @@ import * as THREE from 'three';
   // where the four waiting Clip bots sit. Centred on the room (z -12);
   // its ends stay clear of the desks (x-separated) and well inside the slab.
   var sofaC = buildSofa(4);
-  sofaC.position.set(5.95, 0, -12);
-  sofaC.rotation.y = Math.PI / 2;
+  sofaC.position.set(0, FLOOR_Y.clipping, -6.2);
+  sofaC.rotation.y = Math.PI;
   scene.add(sofaC);
   // Small coffee table on the left side — beside the couch line, not in
   // front of it, so the couch approaches (x 4.9) and the centre lane stay
@@ -1321,14 +1416,14 @@ import * as THREE from 'three';
       tb(0.06, 0.4, 0.06, tm, p[0], 0.21, p[1]);
     });
     tb(0.28, 0.04, 0.2, new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.8 }), -0.25, 0.47, 0);
-    t.position.set(-0.4, 0, -12);
+    t.position.set(-4.2, FLOOR_Y.clipping, -6.0);
     scene.add(t);
   })();
   // Recording equipment, arranged as a small studio around the room's
   // open centre (the subject spot is roughly (1.5, -12), on the YouTube
   // floor logo). Nothing sits on the centre lane (x 1.5) or on a couch
   // approach, so the bots' walks stay clear.
-  function buildTripodCamera(x, z, yaw){
+  function buildTripodCamera(x, z, yaw, y){
     var g = new THREE.Group();
     var dark = new THREE.MeshStandardMaterial({ color: 0x1f1a16, roughness: 0.6, metalness: 0.4 });
     var hub = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), dark);
@@ -1355,15 +1450,15 @@ import * as THREE from 'three';
       new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xff2222, emissiveIntensity: 2.5 }));
     dot.position.set(0.1, 1.26, 0);
     g.add(dot);
-    g.position.set(x, 0, z);
+    g.position.set(x, y || 0, z);
     g.rotation.y = yaw;
     scene.add(g);
   }
-  // two cameras on tripods, both aimed at the subject spot (1.5, -12).
+  // two cameras on tripods, both aimed at the subject spot (0, 0).
   // They sit on the room's left side — the right side is the couch and
   // its approaches, and the centre lane has to stay clear.
-  buildTripodCamera(0.5, -7.9, Math.atan2(1.5 - 0.5, -12 + 7.9));
-  buildTripodCamera(-1.1, -11.4, Math.atan2(1.5 + 1.1, -12 + 11.4));
+  buildTripodCamera(-3.2, -0.8, Math.atan2(3.2, 0.8), FLOOR_Y.clipping);
+  buildTripodCamera(3.2, 1.2, Math.atan2(-3.2, -1.2), FLOOR_Y.clipping);
   // microphone on a boom arm, stand in the back-right corner, boom
   // reaching over toward the subject spot
   (function micBoom(){
@@ -1384,8 +1479,8 @@ import * as THREE from 'three';
     mic.position.set(0, 1.3, 0.8);
     mic.rotation.x = 0.5;
     g.add(mic);
-    g.position.set(5.9, 0, -16.0);
-    g.rotation.y = Math.atan2(1.5 - 5.9, -12 + 16.0);
+    g.position.set(5.2, FLOOR_Y.clipping, -5.2);
+    g.rotation.y = Math.atan2(-5.2, 5.2);
     scene.add(g);
   })();
   // ring light on a stand, facing the subject spot
@@ -1402,8 +1497,8 @@ import * as THREE from 'three';
       new THREE.MeshStandardMaterial({ color: 0xf5f5f5, emissive: 0xfff2cc, emissiveIntensity: 1.6, roughness: 0.4 }));
     ring.position.y = 1.35;
     g.add(ring);
-    g.position.set(0.7, 0, -12.9);
-    g.rotation.y = Math.atan2(1.5 - 0.7, -12 + 12.9);
+    g.position.set(-2.2, FLOOR_Y.clipping, 1.6);
+    g.rotation.y = Math.atan2(2.2, -1.6);
     scene.add(g);
   })();
   // freestanding preview monitor near the doorway, screen facing -x into
@@ -1424,12 +1519,11 @@ import * as THREE from 'three';
     screen.rotation.x = 0.05;
     screen.castShadow = true;
     g.add(screen);
-    g.position.set(2.5, 0, -6.4);
+    g.position.set(4.4, FLOOR_Y.clipping, -4.2);
     g.rotation.y = -Math.PI / 2;
     scene.add(g);
   })();
-  plant(-3.0, -17.4);
-  floorLamp(6.0, -17.4, true);
+  plant(-6.5, 6.6, FLOOR_Y.clipping);
 
   // ----- desks -----
   // The five bots' desks are NOT rotated: every robot sits on the -z side
@@ -1499,7 +1593,7 @@ import * as THREE from 'three';
     var beamMat = new THREE.MeshBasicMaterial({ color: C.green });
 
     g.rotation.y = spot.rotY || 0;
-    g.position.set(spot.x, 0, spot.z);
+    g.position.set(spot.x, spot.y, spot.z);
     scene.add(g);
     desks[spot.id] = { ringMat: ringMat, beamMat: beamMat, screenMat: screenMat, selRing: selRing };
   }
@@ -1633,7 +1727,7 @@ import * as THREE from 'three';
     // monitor and toward the default camera, never its back to the room.
     // seatOff is 1.05 everywhere (the clipping room's far wall is 2.5
     // behind the back desks' seats now, so no shorter offset is needed).
-    var anchor = new THREE.Vector3(spot.x, 0, spot.z - (spot.seatOff || 1.05));
+    var anchor = new THREE.Vector3(spot.x, spot.y, spot.z - (spot.seatOff || 1.05));
     var faceYaw = 0;
     g.position.copy(anchor);
     g.rotation.y = faceYaw;
@@ -1647,7 +1741,7 @@ import * as THREE from 'three';
       chestMat: chestMat, anchor: anchor, faceYaw: faceYaw, room: spot.room,
       mode: "settle", place: null, placeKey: null, targetPlace: null,
       legs: [], legIndex: 0, phase: Math.random() * Math.PI * 2,
-      speed: 1.7, yaw: faceYaw, baseY: 0, status: "waiting"
+      speed: 1.7, yaw: faceYaw, baseY: spot.y, status: "waiting"
     };
   }
   ROBOT_SPOTS.forEach(buildRobot);
@@ -1747,16 +1841,16 @@ import * as THREE from 'three';
     }
     var armL = jellyArm(-0.42), armR = jellyArm(0.42);
 
-    g.position.set(1.5, 0.5, 17.55);
+    g.position.set(0, FLOOR_Y.office + 0.5, 5.85);
     scene.add(g);
     bots["muse"] = {
       id: "muse",
       group: g, legL: null, legR: null, armL: armL, armR: armR,
-      chestMat: null, anchor: new THREE.Vector3(1.5, 0, 17.55), faceYaw: Math.PI,
+      chestMat: null, anchor: new THREE.Vector3(0, FLOOR_Y.office, 5.85), faceYaw: Math.PI,
       room: "office", isMuse: true,
       mode: "settle", place: null, placeKey: null, targetPlace: null,
       legs: [], legIndex: 0, phase: Math.random() * Math.PI * 2,
-      speed: 0, yaw: Math.PI, baseY: 0.5, status: "working"
+      speed: 0, yaw: Math.PI, baseY: FLOOR_Y.office + 0.5, status: "working"
     };
   }
   buildMuse();
@@ -1770,14 +1864,14 @@ import * as THREE from 'three';
   // in the far-left corner and walks the left strip; dog 2 (the Catahoula
   // Leopard Dog, merle coat) uses bed 2 in the far-right corner and walks
   // a lane left of the couch. They never share or swap beds.
-  var DOG_BED = { x: -2.75, z: 17.2 };
-  var DOG_BED2 = { x: 5.75, z: 17.2 };
-  var DOG_LANE2 = 4.9;
+  var DOG_BED = { x: -9.6, z: 6.3 };
+  var DOG_BED2 = { x: -9.6, z: -6.3 };
+  var DOG_LANE2 = -8.6;
   // Waypoints inside the office only, all on open floor: clear of the
   // big desk (x -0.4..3.4, z 15.32..16.48), the guest chairs (z 13.94..14.66),
   // the couch on the right wall (x 5.43..6.47, z 10.72..13.28), and the beds.
   var DOG_WAYPOINTS = [
-    [1.5, 7.0], [1.5, 10.0], [-1.5, 10.0], [4.5, 12.0], [1.5, 13.0], [3.5, 13.5]
+    [0, -5.2], [-4, 0.5], [4.5, -4], [4.5, 1], [-3.5, 5.9], [6, 5.9]
   ];
   var DOG_BLACK = 0x211b16, DOG_WHITE = 0xe9e2d4;
 
@@ -1793,7 +1887,7 @@ import * as THREE from 'three';
     var cushion = cyl(0.46, 0.46, 0.09, 0xded2bd);
     cushion.position.y = 0.05;
     g.add(cushion);
-    g.position.set(bx, 0, bz);
+    g.position.set(bx, FLOOR_Y.office, bz);
     scene.add(g);
   }
   buildDogBed(DOG_BED.x, DOG_BED.z);
@@ -1895,7 +1989,7 @@ import * as THREE from 'three';
 
     // Spawn inside Muse's office (a waypoint), never in the hallway:
     // the dog belongs in the office from the first frame.
-    g.position.set(opts.spawn[0], 0, opts.spawn[1]);
+    g.position.set(opts.spawn[0], FLOOR_Y.office, opts.spawn[1]);
     g.rotation.y = 0;
     scene.add(g);
     return {
@@ -1907,10 +2001,10 @@ import * as THREE from 'three';
     };
   }
   // Dog 1: the black-and-white Australian Shepherd, in bed 1 (far-left).
-  var dog = buildDog({ coat: DOG_BLACK, patch: null, light: DOG_WHITE, eye: 0x111111, tailTip: DOG_WHITE, spawn: [1.5, 7.0], bed: DOG_BED, lane: DOG_BED.x });
+  var dog = buildDog({ coat: DOG_BLACK, patch: null, light: DOG_WHITE, eye: 0x111111, tailTip: DOG_WHITE, spawn: [0, -5.2], bed: DOG_BED, lane: DOG_BED.x });
   // Dog 2: the Catahoula Leopard Dog — merle coat (gray-blue base, darker
   // leopard patches), pale blue eyes, in bed 2 (far-right).
-  var dog2 = buildDog({ coat: 0x7e8ba0, patch: 0x46536a, light: 0xe9e2d4, eye: 0x86d8ff, tailTip: 0x46536a, spawn: [4.5, 12.0], bed: DOG_BED2, lane: DOG_LANE2 });
+  var dog2 = buildDog({ coat: 0x7e8ba0, patch: 0x46536a, light: 0xe9e2d4, eye: 0x86d8ff, tailTip: 0x46536a, spawn: [4.5, 1], bed: DOG_BED2, lane: DOG_LANE2 });
 
   function dogPath(from, to, lane){
     // Route via the front aisle (z=7.0): sideways at the current z into the
@@ -1923,10 +2017,10 @@ import * as THREE from 'three';
     // the couch, or the big desk. (No lane given = the dog's current x.)
     var lx = (lane === undefined) ? from.x : lane;
     var legs = [
-      new THREE.Vector3(lx, 0, from.z),
-      new THREE.Vector3(lx, 0, 7.0),
-      new THREE.Vector3(lx, 0, to[1]),
-      new THREE.Vector3(to[0], 0, to[1])
+      new THREE.Vector3(lx, FLOOR_Y.office, from.z),
+      new THREE.Vector3(lx, FLOOR_Y.office, -5.2),
+      new THREE.Vector3(lx, FLOOR_Y.office, to[1]),
+      new THREE.Vector3(to[0], FLOOR_Y.office, to[1])
     ];
     return legs.filter(function(p, i){
       if(i === 0) return true;
@@ -2058,25 +2152,21 @@ import * as THREE from 'three';
   // they are back to work. Bots only ever walk to change place — there is
   // no idle wandering any more.
   var COUCH_SEATS = {
-    scanner: { room: "trading", x: -6.5, z: -5.0, yaw: 0, approach: { x: -6.5, z: -4.3 }, seatY: 0.42 },
-    paper:   { room: "trading", x: -5.5, z: -5.0, yaw: 0, approach: { x: -5.5, z: -4.3 }, seatY: 0.42 },
-    bell:    { room: "trading", x: -4.5, z: -5.0, yaw: 0, approach: { x: -4.5, z: -4.3 }, seatY: 0.42 },
-    ledger:  { room: "trading", x: -3.5, z: -5.0, yaw: 0, approach: { x: -3.5, z: -4.3 }, seatY: 0.42 },
-    keeper:  { room: "shopify", x: 9.3, z: 1.0, yaw: -Math.PI / 2, approach: { x: 8.2, z: 0.9 }, seatY: 0.42 },
-    // Clip bots sit on the clipping-room couch (right edge, faces -x into
-    // the room); approaches come in from the room side (x 4.9).
-    clip1:  { room: "clipping", x: 5.9, z: -13.5, yaw: -Math.PI / 2, approach: { x: 4.9, z: -13.5 }, seatY: 0.42 },
-    clip2:  { room: "clipping", x: 5.9, z: -12.5, yaw: -Math.PI / 2, approach: { x: 4.9, z: -12.5 }, seatY: 0.42 },
-    clip3:  { room: "clipping", x: 5.9, z: -11.5, yaw: -Math.PI / 2, approach: { x: 4.9, z: -11.5 }, seatY: 0.42 },
-    clip4:  { room: "clipping", x: 5.9, z: -10.5, yaw: -Math.PI / 2, approach: { x: 4.9, z: -10.5 }, seatY: 0.42 },
-    // Jim sits on the office couch (right edge, faces -x) when waiting.
-    jim:    { room: "office", x: 5.9, z: 11.0, yaw: -Math.PI / 2, approach: { x: 4.9, z: 11.0 }, seatY: 0.42 },
-    // Tom sits on the shop sofa's second cushion (next to George) when waiting.
-    tom:    { room: "shopify", x: 9.3, z: 2.0, yaw: -Math.PI / 2, approach: { x: 8.2, z: 1.9 }, seatY: 0.42 }
+    scanner: { room: "trading", x: -1.5, z: -6.2, yaw: 0, approach: { x: -1.5, z: -5.3 } },
+    paper:   { room: "trading", x: -0.5, z: -6.2, yaw: 0, approach: { x: -0.5, z: -5.3 } },
+    bell:    { room: "trading", x:  0.5, z: -6.2, yaw: 0, approach: { x:  0.5, z: -5.3 } },
+    ledger:  { room: "trading", x:  1.5, z: -6.2, yaw: 0, approach: { x:  1.5, z: -5.3 } },
+    keeper:  { room: "shopify", x: 9.6, z: -0.5, yaw: -Math.PI / 2, approach: { x: 8.5, z: -0.5 } },
+    clip1:  { room: "clipping", x: -1.5, z: -6.2, yaw: 0, approach: { x: -1.5, z: -5.3 } },
+    clip2:  { room: "clipping", x: -0.5, z: -6.2, yaw: 0, approach: { x: -0.5, z: -5.3 } },
+    clip3:  { room: "clipping", x:  0.5, z: -6.2, yaw: 0, approach: { x:  0.5, z: -5.3 } },
+    clip4:  { room: "clipping", x:  1.5, z: -6.2, yaw: 0, approach: { x:  1.5, z: -5.3 } },
+    jim:    { room: "office", x: 9.6, z: 0.5, yaw: -Math.PI / 2, approach: { x: 8.5, z: 0.5 } },
+    tom:    { room: "shopify", x: 9.6, z: 0.5, yaw: -Math.PI / 2, approach: { x: 8.5, z: 0.5 } }
   };
   var GUEST_CHAIRS = [
-    { x: 0.6, z: 14.3, yaw: 0, approach: { x: 0.6, z: 15.0 }, seatY: 0.36, takenBy: null },
-    { x: 2.4, z: 14.3, yaw: 0, approach: { x: 2.4, z: 15.0 }, seatY: 0.36, takenBy: null }
+    { x: -1, z: 2.4, yaw: 0, approach: { x: -1, z: 1.6 }, takenBy: null },
+    { x:  1, z: 2.4, yaw: 0, approach: { x:  1, z: 1.6 }, takenBy: null }
   ];
   function claimChair(id){
     var held = null;
@@ -2092,19 +2182,21 @@ import * as THREE from 'three';
   }
   function deskPlace(rb){
     return { kind: "desk", room: rb.room, x: rb.anchor.x, z: rb.anchor.z,
-             yaw: rb.faceYaw, approach: { x: rb.anchor.x, z: rb.anchor.z }, seatY: 0 };
+             yaw: rb.faceYaw, approach: { x: rb.anchor.x, z: rb.anchor.z },
+             seatY: FLOOR_Y[rb.room] };
   }
   function desiredPlace(rb){
     if(rb.status === "working") return deskPlace(rb);
     if(rb.status === "needs-you"){
       var chair = claimChair(rb.id);
       if(chair) return { kind: "guest", room: "office", x: chair.x, z: chair.z,
-                         yaw: 0, approach: chair.approach, seatY: chair.seatY, chair: chair };
+                         yaw: 0, approach: chair.approach,
+                         seatY: FLOOR_Y.office + 0.36, chair: chair };
       return deskPlace(rb); // both guest chairs taken — wait at the desk
     }
     var seat = COUCH_SEATS[rb.id];
     return { kind: "couch", room: seat.room, x: seat.x, z: seat.z, yaw: seat.yaw,
-             approach: seat.approach, seatY: seat.seatY };
+             approach: seat.approach, seatY: FLOOR_Y[seat.room] + 0.42 };
   }
   function lerpAngle(a, b, t){
     var d = b - a;
@@ -2127,35 +2219,37 @@ import * as THREE from 'three';
   // hallway (its doorway is on that line), so it routes exactly like the
   // office: down the spine, through the back doorway, to the seat.
   function routeFrom(x, z, fromPlace, to){
+    // Axis-aligned legs on the bot's floor to the elevator lobby,
+    // a vertical ride in the shaft, then across the destination
+    // floor. Same-floor trips just cross the centre lane.
     var legs = [];
-    function v(px, pz){ return new THREE.Vector3(px, 0, pz); }
-    function push(px, pz){ legs.push(v(px, pz)); }
-    var room;
+    function push(px, py, pz){ legs.push(new THREE.Vector3(px, py, pz)); }
+    var fromRoom = fromPlace ? fromPlace.room : to.room;
+    var fromY = FLOOR_Y[fromRoom], toY = FLOOR_Y[to.room];
     if(fromPlace){
-      push(fromPlace.approach.x, fromPlace.approach.z);
-      room = fromPlace.room;
+      push(fromPlace.approach.x, fromY, fromPlace.approach.z);
       x = fromPlace.approach.x; z = fromPlace.approach.z;
-    } else {
-      room = roomOf(x, z);
     }
-    if(room === "office" || room === "hallway" || room === "clipping"){ push(1.5, z); }
-    else { push(ROOMS[room].cx, z); }
-    var destRoom = to.room;
-    if(room !== destRoom){
-      if(room === "office" || room === "hallway" || room === "clipping"){ push(1.5, 0); }
-      else { push(ROOMS[room].cx, 0); }
-      if(destRoom === "office" || destRoom === "clipping"){ push(1.5, 0); push(1.5, to.approach.z); }
-      else { push(ROOMS[destRoom].cx, 0); push(ROOMS[destRoom].cx, to.approach.z); }
+    if(fromRoom !== to.room){
+      push(0, fromY, z);
+      push(0, fromY, ELEVATOR.z);
+      push(ELEVATOR.x - 1.7, fromY, ELEVATOR.z);
+      push(ELEVATOR.x, fromY, ELEVATOR.z);
+      push(ELEVATOR.x, toY, ELEVATOR.z);       // the ride
+      push(ELEVATOR.x - 1.7, toY, ELEVATOR.z);
+      push(0, toY, ELEVATOR.z);
+      push(0, toY, to.approach.z);
     } else {
-      if(room === "office" || room === "hallway" || room === "clipping"){ push(1.5, to.approach.z); }
-      else { push(ROOMS[room].cx, to.approach.z); }
+      push(0, fromY, z);
+      push(0, fromY, to.approach.z);
     }
-    push(to.approach.x, to.approach.z);
-    push(to.x, to.z);
+    push(to.approach.x, toY, to.approach.z);
+    push(to.x, to.seatY, to.z);
     return legs.filter(function(p, i){
       if(i === 0) return true;
       var q = legs[i - 1];
-      return Math.abs(p.x - q.x) > 0.02 || Math.abs(p.z - q.z) > 0.02;
+      return Math.abs(p.x - q.x) > 0.02 || Math.abs(p.y - q.y) > 0.02 ||
+             Math.abs(p.z - q.z) > 0.02;
     });
   }
   function snapToPlace(rb, place){
@@ -2197,14 +2291,13 @@ import * as THREE from 'three';
       // onto the target seat instead, so the bot sits down onto the
       // couch/chair rather than clipping through its base
       var onFinalLeg = (rb.legIndex === rb.legs.length - 1);
-      var targetY = (onFinalLeg && rb.targetPlace) ? (rb.targetPlace.seatY || 0) : 0;
-      rb.baseY += (targetY - rb.baseY) * Math.min(1, dt * 4);
       var target = rb.legs[rb.legIndex];
-      var dx = target.x - g.position.x, dz = target.z - g.position.z;
-      var dist = Math.sqrt(dx * dx + dz * dz);
+      var dx = target.x - g.position.x, dy = target.y - rb.baseY,
+          dz = target.z - g.position.z;
+      var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
       var step = rb.speed * dt;
       if(dist <= step){
-        g.position.x = target.x; g.position.z = target.z;
+        g.position.x = target.x; g.position.z = target.z; rb.baseY = target.y;
         rb.legIndex++;
         if(rb.legIndex >= rb.legs.length){
           rb.place = rb.targetPlace;
@@ -2213,7 +2306,13 @@ import * as THREE from 'three';
       } else {
         g.position.x += dx / dist * step;
         g.position.z += dz / dist * step;
-        rb.yaw = lerpAngle(rb.yaw, Math.atan2(dx, dz), 0.15);
+        rb.baseY += dy / dist * step;
+        if(Math.abs(dx) + Math.abs(dz) > 0.01)
+          rb.yaw = lerpAngle(rb.yaw, Math.atan2(dx, dz), 0.15);
+        // Riding the elevator: the cab comes with the bot (unless
+        // Jaden is riding it himself).
+        if(Math.abs(dy) > 0.01 && !elevatorRide)
+          elevatorCab.position.y = rb.baseY;
       }
       g.rotation.y = rb.yaw;
       rb.phase += dt * 7;
@@ -2233,7 +2332,7 @@ import * as THREE from 'three';
       g.position.y = rb.baseY + Math.abs(Math.cos(rb.phase)) * 0.05;
     } else {
       // settled: type at the desk, or sit on the couch / guest chair
-      var seatY = (rb.place && rb.place.seatY) || 0;
+      var seatY = rb.place ? rb.place.seatY : rb.baseY;
       rb.baseY += (seatY - rb.baseY) * Math.min(1, dt * 4);
       if(rb.place && rb.place.kind === "desk"){
         rb.armL.rotation.x = 0.35 + Math.sin(t * 6 + rb.phase) * 0.3;
@@ -2264,6 +2363,7 @@ import * as THREE from 'three';
   var cameraHint = document.getElementById("cameraHint");
   // Smooth orbit <-> first-person camera flight (Agent Office 3D lesson).
   var camTransition = null;
+  var elevatorRide = null;
   var cameraModeInitialized = false;
   function orbitPose(){
     var sp = Math.sin(orbitGoal.phi), cp = Math.cos(orbitGoal.phi);
@@ -2311,8 +2411,8 @@ import * as THREE from 'three';
     cameraModeInitialized = true;
     if(cameraHint){
       cameraHint.textContent = walking
-        ? "Walk inside: left stick or WASD to move • Drag or mouse to look • Shift to run • Scroll to zoom • Tap a robot for details"
-        : "Drag to orbit around the office • Scroll to zoom • Click a robot or its name tag for details";
+        ? "Walk inside: left stick or WASD to move • Drag or mouse to look • Shift to run • Elevator buttons (floor names) ride between floors"
+        : "Drag to orbit around the building • Scroll to zoom • Floor buttons focus a floor • Click a robot or its name tag for details";
     }
     if(!walking){
       walk.keys = {}; walk.joyX = 0; walk.joyY = 0; walk.velX = 0; walk.velZ = 0;
@@ -2326,6 +2426,73 @@ import * as THREE from 'three';
     else if(container.requestFullscreen) container.requestFullscreen();
   });
   document.addEventListener("fullscreenchange", function(){ resize(); });
+
+  // ----- elevator buttons: the floor names -----
+  var floorBtns = Array.prototype.slice.call(
+    document.querySelectorAll("#floorControls button[data-floor]"));
+  function paintFloorBtns(room){
+    floorBtns.forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-floor") === room);
+      b.disabled = !!elevatorRide;
+    });
+  }
+  function goToFloor(room){
+    var destY = FLOOR_Y[room];
+    if(cameraMode !== "walk"){
+      // Orbit: glide the focus to that floor.
+      orbit.target.y = destY + 1.2;
+      orbitGoal.radius = 36;
+      paintFloorBtns(room);
+      return;
+    }
+    if(elevatorRide || Math.abs(destY - walk.floorY) < 0.1) return;
+    elevatorRide = {
+      phase: "toCab", t: 0, dur: 0.6, room: room,
+      fromY: walk.floorY, destY: destY,
+      cabFromY: elevatorCab.position.y,
+      fromPos: camera.position.clone(),
+      toPos: new THREE.Vector3(ELEVATOR.x, walk.floorY + 1.65, ELEVATOR.z)
+    };
+    walk.keys = {}; walk.joyX = 0; walk.joyY = 0; walk.velX = 0; walk.velZ = 0;
+    paintFloorBtns(room);
+  }
+  floorBtns.forEach(function(b){
+    b.addEventListener("click", function(){ goToFloor(b.getAttribute("data-floor")); });
+  });
+  function easeK(k){ return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function updateElevatorRide(dt){
+    var r = elevatorRide;
+    r.t += dt;
+    var k = Math.min(r.t / r.dur, 1), e = easeK(k);
+    if(r.phase === "toCab"){
+      camera.position.lerpVectors(r.fromPos, r.toPos, e);
+      elevatorCab.position.y = r.cabFromY + (r.fromY - r.cabFromY) * e;
+      if(k >= 1){
+        r.phase = "ride"; r.t = 0;
+        r.dur = Math.max(0.9, Math.abs(r.destY - r.fromY) / 3.2);
+      }
+    } else if(r.phase === "ride"){
+      var y = r.fromY + (r.destY - r.fromY) * e;
+      elevatorCab.position.y = y;
+      camera.position.set(ELEVATOR.x, y + 1.65, ELEVATOR.z);
+      if(k >= 1){
+        r.phase = "exit"; r.t = 0; r.dur = 0.55;
+        r.fromPos = camera.position.clone();
+        r.toPos = new THREE.Vector3(ELEVATOR.x - 2.3, r.destY + 1.65, ELEVATOR.z);
+      }
+    } else {
+      camera.position.lerpVectors(r.fromPos, r.toPos, e);
+      walk.yaw = lerpAngle(walk.yaw, Math.PI / 2, Math.min(1, dt * 5));
+      if(k >= 1){
+        walk.floorY = r.destY;
+        walk.pos.set(r.toPos.x, r.destY + 1.65, r.toPos.z);
+        walk.eyeY = r.destY + 1.65;
+        elevatorRide = null;
+        paintFloorBtns(r.room);
+      }
+    }
+    camera.rotation.set(walk.pitch, walk.yaw, 0);
+  }
 
   dom.addEventListener("pointerdown", function(e){
     if(cameraMode === "walk" && document.pointerLockElement === dom){
@@ -2379,7 +2546,7 @@ import * as THREE from 'three';
       camera.fov = clamp(camera.fov + e.deltaY * 0.03, 35, 75);
       camera.updateProjectionMatrix();
     } else {
-      orbitGoal.radius = clamp(orbitGoal.radius * (1 + e.deltaY * 0.001), 10, 52);
+      orbitGoal.radius = clamp(orbitGoal.radius * (1 + e.deltaY * 0.001), 10, 72);
     }
   }, { passive: false });
 
@@ -2549,6 +2716,8 @@ import * as THREE from 'three';
       camera.fov = camTransition.fromFov + (camTransition.toFov - camTransition.fromFov) * eased;
       camera.updateProjectionMatrix();
       if(k >= 1) camTransition = null;
+    } else if(elevatorRide){
+      updateElevatorRide(dt);
     } else if(cameraMode === "walk"){
       updateWalk(dt);
     } else {

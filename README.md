@@ -168,3 +168,11 @@ Cosmetics borrowed from other agent offices (Jaden approved Dec 20):
 per-bot identity colours (desk trim, mug, antenna tip, name-tag edge),
 standing zone signs, trees/bushes/wildflowers/stepping-stone path,
 drifting clouds, and a smooth camera flight between Orbit and Walk inside.
+Building redesign (Dec 21, Jaden): one big office building in the field,
+each group spread out on its own floor — Trading (1), Shop (2),
+Clipping (3), Muse's Office at the top (4, with Jim and the dogs).
+Glass railings, pergola roof, facade floor signs. Working glass
+elevator at the front-right corner: buttons are the floor names
+(Muse's Office / Clipping / Shop / Trading); in Walk inside they ride
+the cab between floors, in Orbit they focus that floor. Bots ride the
+same elevator to reach Muse's guest chairs.
