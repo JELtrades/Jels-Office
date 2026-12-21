@@ -145,20 +145,14 @@
   }
   #floorControls button.active{background:var(--accent); color:#241d18; border-color:var(--accent)}
   #floorControls button:disabled{opacity:.55; cursor:wait}
-  #elevatorMenu{
-    display:none; position:absolute; left:50%; top:50%; z-index:8;
-    transform:translate(-50%,-50%); min-width:240px; padding:14px;
-    background:rgba(23,19,16,.92); border:1px solid var(--accent); border-radius:16px;
-    backdrop-filter:blur(8px); text-align:center;
+  #elevatorPrompt{
+    display:none; position:absolute; left:50%; top:calc(50% + 26px); z-index:8;
+    transform:translateX(-50%); padding:7px 14px; white-space:nowrap;
+    background:rgba(23,19,16,.88); border:1px solid var(--accent); border-radius:999px;
+    color:var(--ink); font-size:14px; font-weight:700; pointer-events:none;
   }
-  #elevatorMenu.open{display:block}
-  #elevatorMenu h3{margin:0 0 4px; font-size:16px}
-  #elevatorMenu p{margin:0 0 10px; color:var(--muted); font-size:12px}
-  #elevatorMenu button{
-    display:block; width:100%; margin:6px 0; padding:10px 14px; font-size:15px;
-    background:transparent; color:var(--ink); border:1px solid var(--line);
-  }
-  #elevatorMenu button.selected{background:var(--accent); color:#241d18; border-color:var(--accent)}
+  #elevatorPrompt.show{display:block}
+  #elevatorPrompt b{color:var(--accent)}
   @media (max-width:540px){
     .view-controls{top:8px; left:8px}
     .view-controls button{padding:6px 10px; font-size:12px}
@@ -251,18 +245,10 @@
       <button type="button" data-floor="shopify">Shop</button>
       <button type="button" data-floor="trading" class="active">Trading</button>
     </div>
-    <div id="elevatorMenu" role="dialog" aria-label="Elevator floor selection">
-      <h3>Elevator</h3>
-      <p>W / S or arrows to choose · E to ride · Esc to close</p>
-      <button type="button" data-floor="office">JEL's Assistant</button>
-      <button type="button" data-floor="inventors">Inventors</button>
-      <button type="button" data-floor="clipping">Clipping</button>
-      <button type="button" data-floor="shopify">Shop</button>
-      <button type="button" data-floor="trading">Trading</button>
-    </div>
+    <div id="elevatorPrompt" aria-live="polite"></div>
     <div id="crosshair" aria-hidden="true"></div>
     <div id="joystick" aria-label="Move joystick"><div id="joyKnob"></div></div>
-    <div id="walkHint">Left stick or WASD to move · Drag or mouse to look · Shift to run · Elevator buttons ride between floors</div>
+    <div id="walkHint">Left stick or WASD to move · Drag or mouse to look · Shift to run · Walk into the elevator, look at a floor button, press E to press it</div>
     <div class="viewport-fallback" id="fallback">
       <h3>3D office could not load</h3>
       <p>The 3D view needs the Three.js library from its CDN. If you are offline or it was blocked, the live status below still works — pick a bot for details.</p>
@@ -595,11 +581,11 @@ import * as THREE from 'three';
     { minX: 9.05, maxX: 10.15, minZ: -1.3, maxZ: 1.3, y: 24 },
     { minX: -1.4, maxX: -0.6, minZ: 2.0, maxZ: 2.8, y: 24 },
     { minX: 0.6, maxX: 1.4, minZ: 2.0, maxZ: 2.8, y: 24 },
-    { minX: -6.1, maxX: -2.9, minZ: 5.1, maxZ: 6.2, y: 0 },
-    { minX: -6.1, maxX: -2.9, minZ: 5.1, maxZ: 6.2, y: 6 },
-    { minX: -6.1, maxX: -2.9, minZ: 5.1, maxZ: 6.2, y: 12 },
-    { minX: -6.1, maxX: -2.9, minZ: 5.1, maxZ: 6.2, y: 18 },
-    { minX: -6.1, maxX: -2.9, minZ: 5.1, maxZ: 6.2, y: 24 }
+    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 0 },
+    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 6 },
+    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 12 },
+    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 18 },
+    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 24 }
   ];
   DESK_SPOTS.forEach(function(spot){
     var halfW = (spot.w || 2.3) / 2;
@@ -777,6 +763,7 @@ import * as THREE from 'three';
 
   // ----- elevator: glass shaft + moving cab -----
   var elevatorCab = new THREE.Group();
+  var elevatorButtons = [];   // { mesh, room, name } in-cab floor buttons
   var elevatorDoorL = null, elevatorDoorR = null;
   var elevatorDoorOpen = 0;   // 0 shut, 1 open
   (function buildElevator(){
@@ -867,6 +854,7 @@ import * as THREE from 'three';
       btn.rotation.y = Math.PI / 2;   // face into the cab (+x)
       btn.userData.floor = f.room;
       clickables.push(btn);
+      elevatorButtons.push({ mesh: btn, room: f.room, name: f.name });
       elevatorCab.add(btn);
     });
     var cabSide = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.5, 2.0), glassMat);
@@ -1190,7 +1178,9 @@ import * as THREE from 'three';
 
   // ----- greeting area on every floor -----
   // Front-left of each floor: reception desk, welcome mat, and a
-  // receptionist robot holding a sign with the floor's name.
+  // receptionist robot. The whole group is rotated to face the
+  // elevator (front-right, +x) so she greets you as you step out,
+  // and the floor-name sign is mounted on the FRONT of her desk.
   function greetingArea(f){
     var g = new THREE.Group();
     var accentCss = "#" + f.color.toString(16).padStart(6, "0");
@@ -1239,7 +1229,7 @@ import * as THREE from 'three';
       new THREE.MeshStandardMaterial({ color: 0x111111, emissive: f.color, emissiveIntensity: 2.0 }));
     tip.position.y = 1.89;
     bot.add(tip);
-    // arms reaching forward to hold the sign
+    // arms resting forward on the desk
     [-1, 1].forEach(function(side){
       var arm = cyl(0.045, 0.045, 0.55, 0x2a2521);
       arm.position.set(side * 0.34, 0.95, 0.24);
@@ -1247,12 +1237,12 @@ import * as THREE from 'three';
       arm.rotation.z = side * -0.35;
       bot.add(arm);
       var hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), darkM);
-      hand.position.set(side * 0.42, 0.88, 0.5);
+      hand.position.set(side * 0.42, 1.16, 0.62);
       bot.add(hand);
     });
     bot.position.set(0, 0, -0.35);
     g.add(bot);
-    // the sign she holds: floor name, big and readable
+    // the sign mounted on the front of the desk, facing the elevator
     var cv = document.createElement("canvas");
     cv.width = 640; cv.height = 200;
     var ctx = cv.getContext("2d");
@@ -1268,15 +1258,16 @@ import * as THREE from 'three';
     tex.colorSpace = THREE.SRGBColorSpace;
     var sign = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.53, 0.05),
       new THREE.MeshStandardMaterial({ color: 0x2a2521, roughness: 0.7 }));
-    sign.position.set(0, 1.02, 0.18);
+    sign.position.set(0, 0.62, 1.0);
     sign.castShadow = true;
     g.add(sign);
     var signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.64, 0.48),
       new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7,
         emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3 }));
-    signFace.position.set(0, 1.02, 0.21);
+    signFace.position.set(0, 0.62, 1.035);
     g.add(signFace);
     g.position.set(-4.5, f.y, 5.55);
+    g.rotation.y = Math.PI / 2;   // local +z (desk front) -> +x, toward the elevator
     scene.add(g);
     return bot;
   }
@@ -2800,7 +2791,7 @@ import * as THREE from 'three';
     cameraModeInitialized = true;
     if(cameraHint){
       cameraHint.textContent = walking
-        ? "Walk inside: left stick or WASD to move • Drag or mouse to look • Shift to run • Press E for the elevator (W/S choose, E ride) • F for fullscreen"
+        ? "Walk inside: WASD to move • Mouse to look • Shift to run • In the elevator, look at a floor button and press E • F for fullscreen"
         : "Drag to orbit around the building • Scroll to zoom • Floor buttons focus a floor • Click a robot or its name tag for details";
     }
     if(!walking){
@@ -2834,6 +2825,22 @@ import * as THREE from 'three';
       b.disabled = !!elevatorRide;
     });
   }
+  var elevatorPrompt = document.getElementById("elevatorPrompt");
+  var elevatorTarget = null;   // button currently under the crosshair
+  function playerInCab(){
+    return Math.abs(camera.position.x - ELEVATOR.x) < 1.05 &&
+      Math.abs(camera.position.z - ELEVATOR.z) < 1.05 &&
+      Math.abs(elevatorCab.position.y - walk.floorY) < 0.6;
+  }
+  function playerNearCab(){
+    return Math.hypot(camera.position.x - ELEVATOR.x,
+      camera.position.z - ELEVATOR.z) < 3.4 &&
+      Math.abs(elevatorCab.position.y - walk.floorY) < 0.6;
+  }
+  // Pressing a floor button only rides when you are standing in the
+  // cab. From outside, a floor choice just calls the cab to your
+  // floor and opens the doors — you walk in yourself, look at the
+  // named button, and press E (or click/tap it) to ride.
   function goToFloor(room){
     var destY = FLOOR_Y[room];
     if(cameraMode !== "walk"){
@@ -2842,17 +2849,22 @@ import * as THREE from 'three';
       paintFloorBtns(room);
       return;
     }
-    if(elevatorRide || Math.abs(destY - walk.floorY) < 0.1) return;
-    var inCab = Math.hypot(camera.position.x - ELEVATOR.x,
-      camera.position.z - ELEVATOR.z) < 1.3 &&
-      Math.abs(elevatorCab.position.y - walk.floorY) < 0.1;
+    if(elevatorRide) return;
+    if(!playerInCab()){
+      if(Math.abs(elevatorCab.position.y - walk.floorY) > 0.1){
+        elevatorRide = { phase: "call", t: 0,
+          cabFromY: elevatorCab.position.y, fromY: walk.floorY,
+          dur: Math.max(0.8, Math.abs(elevatorCab.position.y - walk.floorY) / 2.2) };
+        paintFloorBtns(room);
+      }
+      return;
+    }
+    if(Math.abs(destY - walk.floorY) < 0.1) return;   // already here
     elevatorRide = {
-      phase: inCab ? "close" : "call", t: 0, room: room,
-      fromY: walk.floorY, destY: destY,
-      cabFromY: elevatorCab.position.y,
-      dur: inCab ? 0.9 : Math.max(0.8, Math.abs(elevatorCab.position.y - walk.floorY) / 2.2),
-      fromPos: camera.position.clone(),
-      toPos: new THREE.Vector3(ELEVATOR.x - 2.3, walk.floorY + 1.65, ELEVATOR.z)
+      phase: "close", t: 0, room: room,
+      fromY: walk.floorY, destY: destY, dur: 0.9,
+      relX: camera.position.x - ELEVATOR.x,
+      relZ: camera.position.z - ELEVATOR.z
     };
     walk.keys = {}; walk.joyX = 0; walk.joyY = 0; walk.velX = 0; walk.velZ = 0;
     paintFloorBtns(room);
@@ -2860,63 +2872,55 @@ import * as THREE from 'three';
   floorBtns.forEach(function(b){
     b.addEventListener("click", function(){ goToFloor(b.getAttribute("data-floor")); });
   });
-  // Press E in walk mode: if you're looking at a named button inside
-  // the cab, E presses it. Otherwise E opens the elevator menu —
-  // W/S or arrows choose the floor, E again rides, Esc closes.
-  var elevatorMenu = document.getElementById("elevatorMenu");
-  var menuBtns = Array.prototype.slice.call(
-    elevatorMenu.querySelectorAll("button[data-floor]"));
-  var menuIndex = 4;   // Trading
-  function paintMenu(){
-    menuBtns.forEach(function(b, i){
-      b.classList.toggle("selected", i === menuIndex);
-    });
-  }
-  function openElevatorMenu(){
-    var current = FLOORS.filter(function(f){
-      return Math.abs(f.y - walk.floorY) < 0.1;
-    })[0];
-    if(current){
-      menuBtns.forEach(function(b, i){
-        if(b.getAttribute("data-floor") === current.room) menuIndex = i;
-      });
+  // Center-screen raycast: highlight the in-cab button you are
+  // aiming at and show the E prompt. Runs every frame in walk mode.
+  function updateElevatorTarget(){
+    var aimed = null;
+    if(cameraMode === "walk" && !elevatorRide && playerNearCab()){
+      ptr.x = 0; ptr.y = 0;
+      ray.setFromCamera(ptr, camera);
+      var hits = ray.intersectObjects(
+        elevatorButtons.map(function(b){ return b.mesh; }), false);
+      if(hits.length && hits[0].distance < 4.5){
+        aimed = elevatorButtons.filter(function(b){
+          return b.mesh === hits[0].object;
+        })[0] || null;
+      }
     }
-    paintMenu();
-    elevatorMenu.classList.add("open");
-  }
-  function closeElevatorMenu(){ elevatorMenu.classList.remove("open"); }
-  menuBtns.forEach(function(b){
-    b.addEventListener("click", function(){
-      closeElevatorMenu();
-      goToFloor(b.getAttribute("data-floor"));
+    elevatorTarget = aimed;
+    elevatorButtons.forEach(function(b){
+      var on = aimed && b.mesh === aimed.mesh;
+      b.mesh.material.emissiveIntensity = on ? 1.25 : 0.35;
+      var s = on ? 1.14 : 1;
+      b.mesh.scale.set(s, s, 1);
     });
-  });
+    if(aimed && playerInCab()){
+      elevatorPrompt.innerHTML = Math.abs(FLOOR_Y[aimed.room] - walk.floorY) < 0.1
+        ? aimed.name + " — you're here"
+        : "Press <b>E</b> — " + aimed.name;
+      elevatorPrompt.classList.add("show");
+    } else if(aimed){
+      elevatorPrompt.innerHTML = "Step in, look at a button, press <b>E</b>";
+      elevatorPrompt.classList.add("show");
+    } else {
+      elevatorPrompt.classList.remove("show");
+    }
+  }
   function easeK(k){ return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
   function updateElevatorRide(dt){
-    // Unhurried sequence: cab comes to you, doors open, step in,
-    // doors shut, ride, doors open, step out.
+    // Doors shut, ride, doors open — then you walk out yourself.
+    // The call phase leaves you free to walk while the cab comes.
     var r = elevatorRide;
     r.t += dt;
     var k = Math.min(r.t / r.dur, 1), e = easeK(k);
-    function next(phase, dur, toPos){
-      r.phase = phase; r.t = 0; r.dur = dur;
-      r.fromPos = camera.position.clone();
-      if(toPos) r.toPos = toPos;
-    }
     if(r.phase === "call"){
-      camera.position.lerpVectors(r.fromPos, r.toPos, e);
       elevatorCab.position.y = r.cabFromY + (r.fromY - r.cabFromY) * e;
-      walk.yaw = lerpAngle(walk.yaw, -Math.PI / 2, Math.min(1, dt * 3));
-      if(k >= 1) next("openIn", 0.9);
-    } else if(r.phase === "openIn"){
-      elevatorDoorOpen = e;
-      if(k >= 1) next("enter", 1.1,
-        new THREE.Vector3(ELEVATOR.x, r.fromY + 1.65, ELEVATOR.z));
-    } else if(r.phase === "enter"){
-      camera.position.lerpVectors(r.fromPos, r.toPos, e);
-      if(k >= 1) next("close", 0.9);
+      updateWalk(dt);
+      if(k >= 1){ elevatorRide = null; paintFloorBtns(null); }
     } else if(r.phase === "close"){
       elevatorDoorOpen = 1 - e;
+      camera.position.set(ELEVATOR.x + r.relX, r.fromY + 1.65, ELEVATOR.z + r.relZ);
+      camera.rotation.set(walk.pitch, walk.yaw, 0);
       if(k >= 1){
         r.phase = "ride"; r.t = 0;
         r.dur = Math.max(1.4, Math.abs(r.destY - r.fromY) / 2.2);
@@ -2924,24 +2928,21 @@ import * as THREE from 'three';
     } else if(r.phase === "ride"){
       var y = r.fromY + (r.destY - r.fromY) * e;
       elevatorCab.position.y = y;
-      camera.position.set(ELEVATOR.x, y + 1.65, ELEVATOR.z);
-      if(k >= 1) next("openOut", 0.9);
-    } else if(r.phase === "openOut"){
+      camera.position.set(ELEVATOR.x + r.relX, y + 1.65, ELEVATOR.z + r.relZ);
+      camera.rotation.set(walk.pitch, walk.yaw, 0);
+      if(k >= 1){ r.phase = "openOut"; r.t = 0; r.dur = 0.9; }
+    } else {   // openOut
       elevatorDoorOpen = e;
-      if(k >= 1) next("exit", 1.1,
-        new THREE.Vector3(ELEVATOR.x - 2.3, r.destY + 1.65, ELEVATOR.z));
-    } else {
-      camera.position.lerpVectors(r.fromPos, r.toPos, e);
-      walk.yaw = lerpAngle(walk.yaw, Math.PI / 2, Math.min(1, dt * 3));
+      camera.position.set(ELEVATOR.x + r.relX, r.destY + 1.65, ELEVATOR.z + r.relZ);
+      camera.rotation.set(walk.pitch, walk.yaw, 0);
       if(k >= 1){
         walk.floorY = r.destY;
-        walk.pos.set(r.toPos.x, r.destY + 1.65, r.toPos.z);
+        walk.pos.set(ELEVATOR.x + r.relX, r.destY + 1.65, ELEVATOR.z + r.relZ);
         walk.eyeY = r.destY + 1.65;
         elevatorRide = null;
         paintFloorBtns(r.room);
       }
     }
-    camera.rotation.set(walk.pitch, walk.yaw, 0);
   }
   function stepElevatorDoors(){
     if(!elevatorDoorL) return;
@@ -3011,36 +3012,11 @@ import * as THREE from 'three';
     if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if(e.code === "KeyF"){ toggleFullscreen(); return; }
     if(cameraMode !== "walk") return;
-    if(elevatorMenu.classList.contains("open")){
-      if(e.code === "Escape"){ closeElevatorMenu(); return; }
-      if(e.code === "KeyW" || e.code === "ArrowUp"){
-        menuIndex = (menuIndex + menuBtns.length - 1) % menuBtns.length;
-        paintMenu(); e.preventDefault(); return;
-      }
-      if(e.code === "KeyS" || e.code === "ArrowDown"){
-        menuIndex = (menuIndex + 1) % menuBtns.length;
-        paintMenu(); e.preventDefault(); return;
-      }
-      if(e.code === "KeyE" || e.code === "Enter"){
-        var room = menuBtns[menuIndex].getAttribute("data-floor");
-        closeElevatorMenu();
-        goToFloor(room);
-        e.preventDefault(); return;
-      }
-      return;
-    }
-    if(e.code === "KeyE" && !elevatorRide){
-      // Looking at a named button inside the cab? E presses it.
-      var r = container.getBoundingClientRect();
-      ptr.x = 0; ptr.y = 0;
-      ray.setFromCamera(ptr, camera);
-      var hits = ray.intersectObjects(clickables, false);
-      if(hits.length && hits[0].object.userData.floor &&
-         hits[0].distance < 4){
-        goToFloor(hits[0].object.userData.floor);
-      } else {
-        openElevatorMenu();
-      }
+    if(e.code === "KeyE"){
+      // E presses the in-cab button under your crosshair — it never
+      // enters the elevator or opens a menu for you.
+      if(!elevatorRide && elevatorTarget && playerInCab())
+        goToFloor(elevatorTarget.room);
       e.preventDefault();
       return;
     }
@@ -3225,7 +3201,16 @@ import * as THREE from 'three';
       );
       camera.lookAt(orbit.target);
     }
+    if(!elevatorRide){
+      // Doors open when the cab is at your floor and you are near
+      // it (or standing in it); otherwise they stay shut.
+      var doorTarget = (cameraMode === "walk" && playerNearCab()) ? 1 : 0;
+      elevatorDoorOpen += (doorTarget - elevatorDoorOpen) * Math.min(1, dt * 4);
+      if(Math.abs(doorTarget - elevatorDoorOpen) < 0.01)
+        elevatorDoorOpen = doorTarget;
+    }
     stepElevatorDoors();
+    updateElevatorTarget();
     receptionists.forEach(function(bot, i){
       bot.position.y = Math.sin(t * 1.6 + i * 1.7) * 0.02;
       bot.rotation.y = Math.sin(t * 0.5 + i) * 0.08;
