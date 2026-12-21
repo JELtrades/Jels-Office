@@ -651,7 +651,19 @@ def build():
         "needs_you": tom_needs or None,
     }
 
-    bots = [scanner, paper_bot, bell, keeper, ledger, muse] + clips + [jim, tom]
+    mini = {
+        "id": "mini",
+        "name": "Mini-JEL",
+        "role": "JEL's Assistant's mini partner — same knowledge, different ideas. "
+                "Second opinion on tasks so Jaden hears one clear answer, not five questions.",
+        "status": "working",
+        "status_reason": "Beside JEL's Assistant on the top floor, brainstorming the other option.",
+        "schedule": "Consulted on builds and decisions before anything goes to Jaden.",
+        "last_action": "Moved in beside the big desk; Inventors floor opened below.",
+        "next_action": "Keep offering the idea JEL's Assistant didn't think of.",
+        "needs_you": None,
+    }
+    bots = [scanner, paper_bot, bell, keeper, ledger, muse] + clips + [jim, tom, mini]
 
     # --- Office log, newest first, all from real sources
     log = []

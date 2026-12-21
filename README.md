@@ -176,3 +176,11 @@ elevator at the front-right corner: buttons are the floor names
 (Muse's Office / Clipping / Shop / Trading); in Walk inside they ride
 the cab between floors, in Orbit they focus that floor. Bots ride the
 same elevator to reach Muse's guest chairs.
+Dec 21 round 2 (Jaden): taller floors (6.0 each), compact translucent
+name tags, greeting area + receptionist holding a floor-name sign on
+every floor, top floor renamed JEL's Assistant, PC fullscreen button +
+F key, E key elevator menu (W/S choose, E ride; E also presses a
+looked-at in-cab button). Mini-JEL added beside JEL's Assistant — same
+knowledge, different ideas, second opinion before bothering Jaden.
+New Inventors floor (4) with workbenches/prototypes/blueprints;
+JEL's Assistant stays on top (5).
