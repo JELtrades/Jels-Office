@@ -678,6 +678,13 @@ import * as THREE from 'three';
     slab.position.set(0, f.y - 0.225, 0);
     slab.castShadow = false;
     scene.add(slab);
+    if(f.y > 0){
+      // pale ceiling underside so the floor below isn't a dark cave
+      var ceiling = box(21.9, 0.04, 14.9, 0xe8ddc9);
+      ceiling.position.set(0, f.y - 0.47, 0);
+      ceiling.castShadow = false; ceiling.receiveShadow = false;
+      scene.add(ceiling);
+    }
     // coloured floor edge trim on the front, so each floor reads
     // from outside: Trading blue, Shop teal, Clipping orange, Muse gold.
     var trim = box(22, 0.16, 0.12, f.color, { emissive: f.color, emissiveIntensity: 0.5 });
@@ -2674,7 +2681,8 @@ import * as THREE from 'three';
       // Anchor above the bot's own height: a seated bot rides seatY higher,
       // so a fixed 1.85 put the tag pill right on its head/antenna.
       projV.set(b.group.position.x, b.group.position.y + 1.85, b.group.position.z).project(camera);
-      var show = projV.z < 1 && inFront && (cameraMode !== "walk" || dist < 11);
+      var show = projV.z < 1 && inFront && (cameraMode !== "walk" ||
+        (dist < 11 && Math.abs(b.group.position.y - walk.floorY) < 2.5));
       var x = (projV.x * 0.5 + 0.5) * w;
       var y = (-projV.y * 0.5 + 0.5) * h;
       if(x < -40 || x > w + 40 || y < -20 || y > h + 40) show = false;
