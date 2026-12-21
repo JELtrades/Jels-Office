@@ -164,3 +164,7 @@ Dec 20, 2026: open-space redesign — the penthouse city skyline, window
 walls, hallway divider walls, ceiling beams, pendants, and wall art were
 removed. The office platform now sits in a procedural grass field under a
 daytime sky, and the four rooms read as open zones.
+Cosmetics borrowed from other agent offices (Jaden approved Dec 20):
+per-bot identity colours (desk trim, mug, antenna tip, name-tag edge),
+standing zone signs, trees/bushes/wildflowers/stepping-stone path,
+drifting clouds, and a smooth camera flight between Orbit and Walk inside.
