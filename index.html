@@ -52,7 +52,7 @@
   /* ---- 3D office viewport ---- */
   .viewport{
     position:relative; height:560px; border:1px solid var(--line); border-radius:16px;
-    overflow:hidden; background:#171310;
+    overflow:hidden; background:#9fcbe8;
   }
   .viewport canvas{display:block; width:100%; height:100%; touch-action:none; cursor:grab}
   .viewport canvas.dragging{cursor:grabbing}
@@ -193,7 +193,7 @@
 <body>
 <header>
   <h1>Jaden's Virtual Office <span class="dot">•</span> Live Bot Status</h1>
-  <p class="sub">Twelve bots, four rooms. Trading on the left, the shop on the right, Muse's office at the end of the hallway, clipping at the back. Jim's desk sits in Muse's office — he makes the personal videos. Tom's desk sits in the shop room — he looks over the store and fixes what needs revision. Waiting bots take the couches; a bot that needs you comes to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a robot for details.</p>
+  <p class="sub">Twelve bots, four open zones on one platform in a grass field. Trading on the left, the shop on the right, Muse's office at the front, clipping at the back. Jim's desk sits in Muse's office — he makes the personal videos. Tom's desk sits in the shop room — he looks over the store and fixes what needs revision. Waiting bots take the couches; a bot that needs you comes to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a robot for details.</p>
   <div class="toolbar">
     <span class="stamp">Last updated: <b id="updated">loading…</b></span>
     <span class="countdown" id="countdown"></span>
@@ -488,8 +488,8 @@ import * as THREE from 'three';
   container.insertBefore(renderer.domElement, labelsEl);
 
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x14101f);
-  scene.fog = new THREE.Fog(0x241a33, 55, 150);
+  scene.background = new THREE.Color(0x9fcbe8);
+  scene.fog = new THREE.Fog(0xcfe6f2, 70, 170);
 
   var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
   camera.rotation.order = "YXZ";
@@ -512,15 +512,9 @@ import * as THREE from 'three';
     { minX: -3.15, maxX: 6.15, minZ: 5.4, maxZ: 17.65 },
     { minX: -3.15, maxX: 6.15, minZ: -17.65, maxZ: -5.4 }
   ];
-  // Walls and the biggest furniture pieces. Axis-separated movement below
+  // The biggest furniture pieces. Axis-separated movement below
   // lets the camera slide along these instead of sticking to them.
   var WALK_BLOCKERS = [
-    { minX: -0.12, maxX: 0.12, minZ: -6, maxZ: -1 },
-    { minX: -0.12, maxX: 0.12, minZ: 1, maxZ: 6 },
-    { minX: 2.88, maxX: 3.12, minZ: -6, maxZ: -1 },
-    { minX: 2.88, maxX: 3.12, minZ: 1, maxZ: 6 },
-    { minX: -10, maxX: 0.5, minZ: -6.27, maxZ: -6.03 },
-    { minX: 2.5, maxX: 10, minZ: -6.27, maxZ: -6.03 },
     { minX: -7.1, maxX: -2.9, minZ: -5.45, maxZ: -4.55 },
     { minX: 8.85, maxX: 9.75, minZ: 0.2, maxZ: 2.8 },
     { minX: 5.45, maxX: 6.35, minZ: -14.1, maxZ: -9.9 },
@@ -535,11 +529,14 @@ import * as THREE from 'three';
       minZ: spot.z - 0.575, maxZ: spot.z + 0.575
     });
   });
-  function walkableAt(x, z){
-    var inside = WALK_AREAS.some(function(a){
+  function onOfficeFloor(x, z){
+    return WALK_AREAS.some(function(a){
       return x >= a.minX && x <= a.maxX && z >= a.minZ && z <= a.maxZ;
     });
-    if(!inside) return false;
+  }
+  function walkableAt(x, z){
+    // Open field around the office platform, out to a soft boundary.
+    if(x < -30 || x > 30 || z < -30 || z > 30) return false;
     var r = 0.3;
     return !WALK_BLOCKERS.some(function(b){
       return x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r;
@@ -569,13 +566,15 @@ import * as THREE from 'three';
     var moving = Math.hypot(walk.velX, walk.velZ);
     if(moving > 0.15) walk.bobPhase += dt * moving * 2.4;
     var bob = moving > 0.15 ? Math.sin(walk.bobPhase) * 0.025 : 0;
-    camera.position.set(walk.pos.x, walk.pos.y + bob, walk.pos.z);
+    var eyeY = onOfficeFloor(walk.pos.x, walk.pos.z) ? walk.pos.y : walk.pos.y - 0.5;
+    walk.eyeY = walk.eyeY === undefined ? eyeY : walk.eyeY + (eyeY - walk.eyeY) * Math.min(1, dt * 7);
+    camera.position.set(walk.pos.x, walk.eyeY + bob, walk.pos.z);
     camera.rotation.set(walk.pitch, walk.yaw, 0);
   }
 
   // ----- lights -----
-  scene.add(new THREE.HemisphereLight(0xfaf5ec, 0x3a2f26, 1.5));
-  var sun = new THREE.DirectionalLight(0xfff2dd, 1.9);
+  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x5d7a45, 1.65));
+  var sun = new THREE.DirectionalLight(0xfff3d6, 2.2);
   sun.position.set(8, 14, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -747,132 +746,10 @@ import * as THREE from 'three';
     ctx.fill();
   }, 0.05);
 
-  // ----- penthouse window walls: floor-to-ceiling glass on the back and -----
-  // on each room's outer side (left for trading, right for the shop) — the
-  // front (+z, camera side) and the hallway sides are open, so both rooms
-  // are easy to see into. Dark metal frames with mullions
-  // + a slim gold trim under the header; the glass is faint and depthWrite-
-  // off so the skyline reads cleanly through it from any orbit angle.
-  var glassMat = new THREE.MeshStandardMaterial({
-    color: 0xaac4e0, transparent: true, opacity: 0.10,
-    roughness: 0.06, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false
-  });
-  var frameMat = new THREE.MeshStandardMaterial({ color: 0x1f1a16, roughness: 0.6, metalness: 0.4 });
-  function windowWall(w, d, x, z, alongX){
-    // w = wall length along its run, d = frame depth, (x,z) = wall centre.
-    // Sill 0-0.25, glass 0.25-3.95, header 3.95-4.2, transom at y 2.2.
-    var g = new THREE.Group();
-    function frameBox(len, h, dep, px, py, pz){
-      var m = new THREE.Mesh(new THREE.BoxGeometry(len, h, dep), frameMat);
-      m.position.set(px, py, pz);
-      m.castShadow = true; m.receiveShadow = true;
-      g.add(m);
-    }
-    var step = 2.25, n = Math.round(w / step), i;
-    if(alongX){
-      frameBox(w, 0.25, d, 0, 0.125, 0);
-      frameBox(w, 0.25, d, 0, 4.075, 0);
-      frameBox(w, 0.1, d * 0.8, 0, 2.2, 0);
-      for(i = 0; i <= n; i++) frameBox(0.14, 3.7, d, -w / 2 + (w * i) / n, 2.1, 0);
-      var glass = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 3.7, 0.03), glassMat);
-      glass.position.set(0, 2.1, 0);
-      glass.renderOrder = 2;
-      g.add(glass);
-    } else {
-      frameBox(d, 0.25, w, 0, 0.125, 0);
-      frameBox(d, 0.25, w, 0, 4.075, 0);
-      frameBox(d * 0.8, 0.1, w, 0, 2.2, 0);
-      for(i = 0; i <= n; i++) frameBox(d, 3.7, 0.14, 0, 2.1, -w / 2 + (w * i) / n);
-      var glass2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 3.7, w - 0.1), glassMat);
-      glass2.position.set(0, 2.1, 0);
-      glass2.renderOrder = 2;
-      g.add(glass2);
-    }
-    g.position.set(x, 0, z);
-    scene.add(g);
-  }
-  // Back wall, in two segments so a 2-wide doorway (x 0.5..2.5) opens from
-  // the hallway into the clipping room; a lintel spans the doorway above
-  // bot height. The wall is otherwise the same glass/frame style.
-  windowWall(10.5, 0.24, -4.75, -6.15, true);  // back, left of the doorway (x -10..0.5)
-  windowWall(7.5, 0.24, 6.25, -6.15, true);    // back, right of the doorway (x 2.5..10)
-  (function backDoorLintel(){
-    var m = new THREE.Mesh(new THREE.BoxGeometry(2, 1.0, 0.24), frameMat);
-    m.position.set(1.5, 3.7, -6.15);
-    m.castShadow = true; m.receiveShadow = true;
-    scene.add(m);
-  })();
-  windowWall(10, 0.24, 1.5, -18.15, true);     // clipping room far wall, glass (city stays in view)
-  windowWall(12, 0.24, -10.15, 0, false);  // left (trading room exterior)
-  windowWall(12, 0.24, 10.15, 0, false);   // right (shop room exterior)
-  // front (+z) is open — no wall, so the camera looks straight into both
-  // rooms. The hallway walls divide the rooms: solid, with a 2-wide
-  // doorway (z -1..1) into each room.
-  function hallWall(x){
-    var mat = new THREE.MeshStandardMaterial({ color: C.wall, roughness: 0.9 });
-    [[-3.5, 5], [3.5, 5]].forEach(function(s){
-      var seg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.2, s[1]), mat);
-      seg.position.set(x, 2.1, s[0]);
-      seg.castShadow = true; seg.receiveShadow = true;
-      scene.add(seg);
-    });
-    var lintel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.0, 2), mat);
-    lintel.position.set(x, 3.7, 0);
-    lintel.castShadow = true; lintel.receiveShadow = true;
-    scene.add(lintel);
-  }
-  hallWall(0);
-  hallWall(3);
-  // ----- Muse's office: NO walls (x -1..4, z 6..11.5) -----
-  // Jaden, Nov 11: take the walls off the office so it's easy to see in.
-  // The back wall (with its doorway), both side walls, and the glass far
-  // wall are all removed; the office is an open platform at the end of
-  // the hallway — floor slab, rug, desk, guest chairs, couch, dog bed.
-  // The cross-beam over the office stays so the pendant has a home.
-  // Ceiling beams cap the window walls (no slab, so the top-down orbit
-  // view stays open). The cross-beams below hold the pendant lights and
-  // sit high enough not to block the view into the rooms.
-  [[0, -6.15, 20, 0.3]].forEach(function(b){
-    var beam = box(b[2], 0.22, b[3], 0x241d18);
-    beam.position.set(b[0], 4.3, b[1]);
-    scene.add(beam);
-  });
-  [[-10.15, 0], [10.15, 0]].forEach(function(b){
-    var beam = box(0.3, 0.22, 12, 0x241d18);
-    beam.position.set(b[0], 4.3, b[1]);
-    scene.add(beam);
-  });
-  // cross-beam over the office for the pendant (the beam over the office
-  // far wall went with the walls)
-  var beamOC = box(10, 0.18, 0.24, 0x241d18);
-  beamOC.position.set(1.5, 4.2, 12);
-  scene.add(beamOC);
-  // beam over the clipping room far wall + a cross-beam over the clipping
-  // room for its pendant (over the room centre, above the YouTube logo)
-  var beamC = box(10.3, 0.22, 0.3, 0x241d18);
-  beamC.position.set(1.5, 4.3, -18.15);
-  scene.add(beamC);
-  var beamCC = box(10, 0.18, 0.24, 0x241d18);
-  beamCC.position.set(1.5, 4.2, -12);
-  scene.add(beamCC);
-  // Slim gold trim just under the header on the inner face of each wall.
-  var trimMat = new THREE.MeshStandardMaterial({ color: C.accent, emissive: C.accent, emissiveIntensity: 0.9, roughness: 0.4 });
-  // back-wall trim, split at the clipping-room doorway (x 0.5..2.5)
-  [[-4.75, -5.98, 10.5], [6.25, -5.98, 7.5]].forEach(function(s){
-    var t = new THREE.Mesh(new THREE.BoxGeometry(s[2], 0.07, 0.05), trimMat);
-    t.position.set(s[0], 3.88, s[1]);
-    scene.add(t);
-  });
-  // gold trim under the header on the clipping room far wall's inner face
-  var trimC = new THREE.Mesh(new THREE.BoxGeometry(10, 0.07, 0.05), trimMat);
-  trimC.position.set(1.5, 3.88, -17.98);
-  scene.add(trimC);
-  [[-9.98, 0], [9.98, 0]].forEach(function(s){
-    var t = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 12), trimMat);
-    t.position.set(s[0], 3.88, s[1]);
-    scene.add(t);
-  });
-  // (gold trim on the office far wall's inner face went with the walls)
+  // ----- open space: no walls -----
+  // Jaden, Dec 20: the layout is open-plan now — window walls, hallway
+  // divider walls, ceiling beams and gold trim are all gone. The rooms
+  // read as zones on one platform sitting in a grass field (below).
 
   function plant(x, z){
     var g = new THREE.Group();
@@ -894,7 +771,7 @@ import * as THREE from 'three';
   plant(-8.2, 5.1);
   plant(8.2, 5.1);
 
-  // ----- dusk sky, stars, city ground + skyline -----
+  // ----- daytime sky + grass field -----
   function mulberry32(a){
     return function(){
       a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -903,128 +780,91 @@ import * as THREE from 'three';
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  // Gradient sky dome: warm horizon glow fading to deep violet above.
+  // Gradient sky dome: soft blue above, pale horizon.
   var skyCanvas = document.createElement("canvas");
   skyCanvas.width = 4; skyCanvas.height = 512;
   var sctx = skyCanvas.getContext("2d");
   var skyGrad = sctx.createLinearGradient(0, 0, 0, 512);
-  skyGrad.addColorStop(0.00, "#0a0618");
-  skyGrad.addColorStop(0.30, "#17102e");
-  skyGrad.addColorStop(0.45, "#33234e");
-  skyGrad.addColorStop(0.48, "#6b3a58");
-  skyGrad.addColorStop(0.50, "#ff9a55");
-  skyGrad.addColorStop(0.53, "#3a2140");
-  skyGrad.addColorStop(0.62, "#120b22");
-  skyGrad.addColorStop(1.00, "#0a0616");
+  skyGrad.addColorStop(0.00, "#5ea9dd");
+  skyGrad.addColorStop(0.42, "#9fcbe8");
+  skyGrad.addColorStop(0.50, "#e3f2f8");
+  skyGrad.addColorStop(0.54, "#b9d9a8");
+  skyGrad.addColorStop(1.00, "#7fae62");
   sctx.fillStyle = skyGrad;
   sctx.fillRect(0, 0, 4, 512);
   var skyTex = new THREE.CanvasTexture(skyCanvas);
   skyTex.colorSpace = THREE.SRGBColorSpace;
   var sky = new THREE.Mesh(
-    new THREE.SphereGeometry(58, 32, 20),
+    new THREE.SphereGeometry(90, 32, 20),
     new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
   );
   sky.renderOrder = -10;
   scene.add(sky);
-  // Stars above the skyline.
-  var starGeo = new THREE.BufferGeometry();
-  var starPos = [];
-  var starRnd = mulberry32(7);
-  for(var si = 0; si < 260; si++){
-    var sa = starRnd() * Math.PI * 2;
-    var sy = 8 + starRnd() * 44;
-    var sr = 52 + starRnd() * 4;
-    var sxz = Math.sqrt(Math.max(sr * sr - sy * sy, 1));
-    starPos.push(Math.cos(sa) * sxz, sy, Math.sin(sa) * sxz);
+  // Grass field: procedural texture — mowed stripes, patchy colour, and
+  // thousands of tiny blade speckles — repeated over a big ground plane.
+  // The office platform (floor slabs, bottom at y -0.5) sits on top of it.
+  var grassCanvas = document.createElement("canvas");
+  grassCanvas.width = 512; grassCanvas.height = 512;
+  var gctx = grassCanvas.getContext("2d");
+  var grassRnd = mulberry32(20261220);
+  gctx.fillStyle = "#69a34e";
+  gctx.fillRect(0, 0, 512, 512);
+  for(var stripe = 0; stripe < 4; stripe++){
+    gctx.fillStyle = stripe % 2 ? "rgba(255,255,240,0.055)" : "rgba(20,60,20,0.055)";
+    gctx.fillRect(stripe * 128, 0, 128, 512);
   }
-  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
-  var stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
-    color: 0xfff6e0, size: 0.3, sizeAttenuation: true,
-    transparent: true, opacity: 0.85, fog: false, depthWrite: false
-  }));
-  scene.add(stars);
-  // City ground plane (dark asphalt, far below — the room is high up in a
-  // tower, looking down at the streets and rooftops).
-  var cityGround = box(220, 0.1, 220, 0x0d0b12);
-  cityGround.position.y = -26;
-  cityGround.castShadow = false;
-  scene.add(cityGround);
-  // Facade texture: dark tower with a grid of windows, some lit warm/cool.
-  // The same texture is the emissive map, so only the lit windows glow.
-  function facadeTexture(seed, litRatio){
-    var rnd = mulberry32(seed);
-    var cv = document.createElement("canvas");
-    cv.width = 128; cv.height = 256;
-    var ctx = cv.getContext("2d");
-    ctx.fillStyle = "#151021";
-    ctx.fillRect(0, 0, 128, 256);
-    for(var x = 0; x < 8; x++){
-      for(var y = 0; y < 16; y++){
-        var r = rnd();
-        if(r < litRatio){
-          ctx.fillStyle = rnd() < 0.7 ? "#ffd27a" : "#bcd8ff";
-          ctx.globalAlpha = 0.55 + rnd() * 0.45;
-        } else {
-          ctx.fillStyle = "#0a0812";
-          ctx.globalAlpha = 1;
-        }
-        ctx.fillRect(6 + x * 15, 8 + y * 15, 9, 10);
-      }
-    }
-    ctx.globalAlpha = 1;
-    var tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+  for(var patch = 0; patch < 260; patch++){
+    var px = grassRnd() * 512, py = grassRnd() * 512, pr = 14 + grassRnd() * 52;
+    var pg = gctx.createRadialGradient(px, py, 0, px, py, pr);
+    var warmPatch = grassRnd() < 0.3;
+    pg.addColorStop(0, warmPatch ? "rgba(168,178,92,0.20)" : "rgba(46,104,44,0.20)");
+    pg.addColorStop(1, "rgba(0,0,0,0)");
+    gctx.fillStyle = pg;
+    gctx.beginPath(); gctx.arc(px, py, pr, 0, Math.PI * 2); gctx.fill();
   }
-  var cityGeo = new THREE.BoxGeometry(1, 1, 1);
-  var cityMats = [11, 23, 37].map(function(seed, i){
-    var t = facadeTexture(seed, [0.42, 0.3, 0.55][i]);
-    return new THREE.MeshStandardMaterial({
-      map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.85,
-      roughness: 0.95, metalness: 0
-    });
-  });
-  // ~70 towers in a ring pushed well back from the room (radius 24-68), so
-  // the skyline reads as distant. Most towers top out below the room floor
-  // — we are high up, looking down at rooftops — with only a few tall ones
-  // rising above our level far away. The sector around the default camera
-  // angle stays clear of near towers so the first view into the room is
-  // never blocked.
-  var cityRnd = mulberry32(20261111);
-  var placed = 0, guard = 0;
-  while(placed < 70 && guard++ < 600){
-    var ang = cityRnd() * Math.PI * 2;
-    var rad = 24 + cityRnd() * 44;
-    var dAng = Math.abs(ang - 0.785);
-    if(dAng > Math.PI) dAng = Math.PI * 2 - dAng;
-    if(rad < 34 && dAng < 0.5) continue;
-    var bw = 2.5 + cityRnd() * 2.5;
-    var bd = 2.5 + cityRnd() * 2.5;
-    var bh = 6 + cityRnd() * 10 + rad * 0.12;
-    if(cityRnd() < 0.12) bh = 28 + cityRnd() * 8;
-    if(bh > 36) bh = 36;
-    var b = new THREE.Mesh(cityGeo, cityMats[placed % 3]);
-    b.scale.set(bw, bh, bd);
-    b.position.set(Math.cos(ang) * rad, -26 + bh / 2, Math.sin(ang) * rad);
-    b.rotation.y = cityRnd() * Math.PI;
-    b.castShadow = false; b.receiveShadow = false;
-    scene.add(b);
-    if(bh > 20 && placed % 11 === 0){
-      var bc = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xff4444 }));
-      bc.position.set(b.position.x, -26 + bh + 0.15, b.position.z);
-      scene.add(bc);
-    }
-    placed++;
+  var bladeCols = ["#5b9443", "#77b257", "#86bf62", "#4e8540", "#9cc873"];
+  for(var blade = 0; blade < 9000; blade++){
+    gctx.strokeStyle = bladeCols[Math.floor(grassRnd() * bladeCols.length)];
+    gctx.globalAlpha = 0.35 + grassRnd() * 0.5;
+    var bx = grassRnd() * 512, by = grassRnd() * 512;
+    gctx.beginPath();
+    gctx.moveTo(bx, by);
+    gctx.lineTo(bx + (grassRnd() - 0.5) * 3, by - 2 - grassRnd() * 4);
+    gctx.stroke();
+  }
+  gctx.globalAlpha = 1;
+  var grassTex = new THREE.CanvasTexture(grassCanvas);
+  grassTex.colorSpace = THREE.SRGBColorSpace;
+  grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
+  grassTex.repeat.set(36, 36);
+  grassTex.anisotropy = 4;
+  var grass = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 260),
+    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, metalness: 0 })
+  );
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.y = -0.52;
+  grass.receiveShadow = true;
+  scene.add(grass);
+  // A few soft darker meadow patches far out, so the field has depth
+  // without adding objects. Flat discs just above the grass.
+  var meadowRnd = mulberry32(42);
+  for(var mp = 0; mp < 26; mp++){
+    var mang = meadowRnd() * Math.PI * 2;
+    var mrad = 34 + meadowRnd() * 55;
+    var mdisc = new THREE.Mesh(
+      new THREE.CircleGeometry(5 + meadowRnd() * 11, 24),
+      new THREE.MeshBasicMaterial({
+        color: meadowRnd() < 0.5 ? 0x5d9448 : 0x7db35e,
+        transparent: true, opacity: 0.35, depthWrite: false
+      })
+    );
+    mdisc.rotation.x = -Math.PI / 2;
+    mdisc.position.set(Math.cos(mang) * mrad, -0.5, Math.sin(mang) * mrad);
+    scene.add(mdisc);
   }
 
-  // ----- penthouse decor (clear of desks, robots, labels, walk paths) -----
-  // Cross-beams over the desk rows — the pendant lights hang from these.
-  [[-2.6], [2.6]].forEach(function(z){
-    var cb = box(20, 0.18, 0.24, 0x241d18);
-    cb.position.set(0, 4.2, z[0]);
-    scene.add(cb);
-  });
+  // ----- decor (clear of desks, robots, labels, walk paths) -----
   // ----- reusable sofa builder (backrest on local +z, faces local -z) -----
   // seats: number of 1.0-wide seats; arms 0.28 each side.
   function buildSofa(seats){
@@ -1215,30 +1055,6 @@ import * as THREE from 'three';
   sideboard.position.set(5.5, 0, -5.7);
   sideboard.rotation.y = Math.PI / 2;
   scene.add(sideboard);
-  // Pendant lights over the gaps between desks, hung from the cross-beams.
-  function pendant(x, z){
-    var g = new THREE.Group();
-    var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.15, 8),
-      new THREE.MeshStandardMaterial({ color: 0x1f1a16, roughness: 0.6 }));
-    cord.position.y = 3.62;
-    g.add(cord);
-    var shade = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.22, 0.24, 16, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x1f1a16, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide }));
-    shade.position.y = 2.95;
-    g.add(shade);
-    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10),
-      new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffd9a0, emissiveIntensity: 2.2 }));
-    bulb.position.y = 2.82;
-    g.add(bulb);
-    g.position.set(x, 0, z);
-    scene.add(g);
-  }
-  pendant(-5, -2.6);
-  pendant(-5, 2.6);
-  pendant(6.5, 2.6);
-  pendant(1.5, -2.6);
-  pendant(1.5, 2.6);
-  pendant(1.5, 12);   // over Muse's office
   // Wall art — the big canvas hangs on the back wall and a smaller one on
   // the left wall. Abstract, on-palette.
   function artTexture(seed){
@@ -1277,19 +1093,7 @@ import * as THREE from 'three';
     g.add(art);
     return g;
   }
-  var art1 = framedArt(1.62, 1.17, 101);
-  art1.position.set(-1.8, 1.0, -5.95);
-  art1.rotation.y = Math.PI;
-  scene.add(art1);
-  var art2 = framedArt(1.02, 0.82, 202);
-  art2.position.set(-9.95, 1.0, -2.2);
-  art2.rotation.y = -Math.PI / 2;
-  scene.add(art2);
   // A third canvas on the shop room's back wall so both rooms have art.
-  var art3 = framedArt(1.32, 0.97, 303);
-  art3.position.set(6.5, 1.0, -5.95);
-  art3.rotation.y = Math.PI;
-  scene.add(art3);
 
   // ----- Muse's office decor -----
   var officeRug = box(4.5, 0.02, 3.5, 0x33291f);
@@ -1298,14 +1102,6 @@ import * as THREE from 'three';
   scene.add(officeRug);
   plant(6.0, 15.0);
   floorLamp(6.0, 6.6, true);
-  var artO = framedArt(1.2, 0.9, 404);
-  artO.position.set(-3.35, 1.6, 12.0);
-  artO.rotation.y = -Math.PI / 2;
-  scene.add(artO);
-  var artO2 = framedArt(1.0, 0.8, 505);
-  artO2.position.set(3.25, 1.6, 6.15);
-  artO2.rotation.y = Math.PI;
-  scene.add(artO2);
   // Small 2-seat couch along the office's right edge (faces -x into the room).
   var sofaO = buildSofa(2);
   sofaO.position.set(5.95, 0, 12.0);
@@ -1503,7 +1299,6 @@ import * as THREE from 'three';
   })();
   plant(-3.0, -17.4);
   floorLamp(6.0, -17.4, true);
-  pendant(1.5, -12);   // over the clipping room, hung from its cross-beam
 
   // ----- desks -----
   // The five bots' desks are NOT rotated: every robot sits on the -z side

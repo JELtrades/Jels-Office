@@ -2,8 +2,9 @@
 
 A bookmarkable, live-in-the-browser version of Jaden's Virtual Office: twelve
 animated bots (Scanner, Paper, Bell, George, Frank, Muse, Rob, Jane, Flea, Mary, Jim, and Tom)
-across four rooms — trading, the shop, Muse's office at the end of the
-hallway, and the clipping room at the back — with Working / Waiting /
+across four open zones on one platform in a grass field — trading, the
+shop, Muse's office at the front, and the clipping room at the back —
+with Working / Waiting /
 Needs-you badges and an office log. It mirrors the in-app Virtual Office,
 but it is a plain static site — it opens from any browser via a normal URL
 and stays live.
@@ -16,15 +17,15 @@ Four rooms, all in one scene (x = left/right, z = front/back, camera side +z):
 | --- | --- | --- |
 | Trading (left) | 10 wide × 12 deep | x −10..0, z −6..6 |
 | Shop (right) | 7 wide × 12 deep | x 3..10, z −6..6 |
-| Hallway | 3 wide | x 0..3, z −6..6, doorways into both rooms |
-| Muse's office (front end of hallway) | **10 wide × 12 deep — same size as the trading room** | x −3.5..6.5, z 6..18, open platform, no walls |
-| Clipping (back end of hallway) | **10 wide × 12 deep — same size as the trading room** | x −3.5..6.5, z −18..-6, open platform, glass far wall |
+| Centre lane | 3 wide | x 0..3, z −6..6, open between both rooms |
+| Muse's office (front) | **10 wide × 12 deep — same size as the trading room** | x −3.5..6.5, z 6..18, open platform, no walls |
+| Clipping (back) | **10 wide × 12 deep — same size as the trading room** | x −3.5..6.5, z −18..-6, open platform, no walls |
 
 The clipping room was resized to match the trading room on Nov 11: full-size
 2.3-wide desks (two back at z −14.6, one front at z −9.4), 3-seat couch on
 the right edge (seats z −13/−12/−11), recording gear around the subject
-spot (1.5, −12) on the YouTube floor logo, hallway runner extended to the
-far wall. Muse's office was expanded the same day to match the trading room:
+spot (1.5, −12) on the YouTube floor logo, centre runner extended to the
+back edge. Muse's office was expanded the same day to match the trading room:
 big 3.8-wide desk at the far end (z 15.9), 2-seat couch on the right edge,
 and two dog beds in the far corners — the black-and-white Australian
 Shepherd (bed 1, far-left) and a Catahoula Leopard Dog with a merle coat
@@ -34,9 +35,10 @@ Camera radius 46, shadow camera ±24, so the longer building
 
 Two camera modes (toggle at the top-left of the viewport, plus a Fullscreen
 button): **Orbit** (default — drag to orbit, scroll to zoom) and **Walk
-inside** (first person at eye level, spawning in the hallway; left stick or
-WASD/arrows to move, drag or mouse to look, Shift to run, scroll to zoom.
-Walls, desks, and couches block movement; doorways are passable). Direct
+inside** (first person at eye level, spawning in the centre lane; left
+stick or WASD/arrows to move, drag or mouse to look, Shift to run, scroll
+to zoom. Desks and couches block movement; you can step off the platform
+and walk the grass field around the office). Direct
 link into walk mode: `?walk=1`.
 
 ## The bots
@@ -157,3 +159,8 @@ trade's hypothetical points and the Lucid buffer totals already shown in
 the in-app office). If Jaden ever wants it private, GitHub Pages on a free
 account cannot do that — the page would need to come down or move to a
 private host.
+
+Dec 20, 2026: open-space redesign — the penthouse city skyline, window
+walls, hallway divider walls, ceiling beams, pendants, and wall art were
+removed. The office platform now sits in a procedural grass field under a
+daytime sky, and the four rooms read as open zones.
