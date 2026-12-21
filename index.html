@@ -1493,14 +1493,10 @@ import * as THREE from 'three';
     selRing.position.y = 0.03;
     selRing.visible = false;
     g.add(selRing);
-    // status light beam above the desk
-    var beamMat = new THREE.MeshBasicMaterial({
-      color: C.green, transparent: true, opacity: 0.05,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-    });
-    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.6, 20, 1, true), beamMat);
-    beam.position.y = 2.2;
-    g.add(beam);
+    // Status beam removed Dec 20: in the open field the translucent
+    // pillars read as leftover glass. Ring + screen + chest carry status.
+    // beamMat stays so updateStatus can keep tinting it harmlessly.
+    var beamMat = new THREE.MeshBasicMaterial({ color: C.green });
 
     g.rotation.y = spot.rotY || 0;
     g.position.set(spot.x, 0, spot.z);
