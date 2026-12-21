@@ -655,12 +655,12 @@ def build():
         "id": "mini",
         "name": "Mini-JEL",
         "role": "JEL's Assistant's mini partner — same knowledge, different ideas. "
-                "Second opinion on tasks so Jaden hears one clear answer, not five questions.",
+                "Runs the Inventors floor money engine: mirrors everything Jaden has going, optimized for revenue.",
         "status": "working",
-        "status_reason": "Beside JEL's Assistant on the top floor, brainstorming the other option.",
-        "schedule": "Consulted on builds and decisions before anything goes to Jaden.",
-        "last_action": "Moved in beside the big desk; Inventors floor opened below.",
-        "next_action": "Keep offering the idea JEL's Assistant didn't think of.",
+        "status_reason": "Researching Facebook, Instagram and TikTok for a bigger, better Shopify store.",
+        "schedule": "Research rounds on the Inventors floor; store concepts iterate until one works.",
+        "last_action": "Assigned the money engine: learn from social, build a store that beats Grind & Gather.",
+        "next_action": "Research round 1: three store concepts and a pick for Jaden.",
         "needs_you": None,
     }
     bots = [scanner, paper_bot, bell, keeper, ledger, muse] + clips + [jim, tom, mini]

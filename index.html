@@ -1832,6 +1832,49 @@ import * as THREE from 'three';
       face.position.set(x, y + 2.6, -6.85);
       scene.add(face);
     });
+
+    // research screens: the Inventors floor consumes Facebook,
+    // Instagram and TikTok to learn what sells, then builds the store
+    [["Facebook", "#1877f2", -7.5], ["Instagram", "#e1306c", -2.5],
+     ["TikTok", "#25f4ee", 2.5], ["Shopify", "#95bf47", 7.5]].forEach(function(sc){
+      var cv = document.createElement("canvas");
+      cv.width = 384; cv.height = 240;
+      var ctx = cv.getContext("2d");
+      ctx.fillStyle = "#14100d";
+      ctx.fillRect(0, 0, 384, 240);
+      ctx.fillStyle = sc[1];
+      ctx.fillRect(0, 0, 384, 54);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 34px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(sc[0], 192, 38);
+      ctx.fillStyle = "rgba(250,245,236,.85)";
+      for(var row = 0; row < 4; row++){
+        ctx.fillRect(28, 78 + row * 40, 200 + ((row * 53) % 110), 16);
+      }
+      ctx.fillStyle = sc[1];
+      ctx.beginPath();
+      ctx.arc(330, 190, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#14100d";
+      ctx.beginPath();
+      ctx.moveTo(322, 176); ctx.lineTo(322, 204); ctx.lineTo(346, 190);
+      ctx.closePath(); ctx.fill();
+      var tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      var frame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.6, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1f1a16, roughness: 0.5, metalness: 0.3 }));
+      frame.position.set(sc[2], y + 3.4, 6.9);
+      frame.rotation.y = Math.PI;
+      frame.castShadow = true;
+      scene.add(frame);
+      var face = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.46),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6,
+          emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55 }));
+      face.position.set(sc[2], y + 3.4, 6.85);
+      face.rotation.y = Math.PI;
+      scene.add(face);
+    });
     // parts shelves on the left
     var shelfUnit = new THREE.Group();
     for(var lvl = 0; lvl < 3; lvl++){
