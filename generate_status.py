@@ -659,8 +659,8 @@ def build():
         "status": "working",
         "status_reason": "Researching Facebook, Instagram and TikTok for a bigger, better Shopify store.",
         "schedule": "Research rounds on the Inventors floor; store concepts iterate until one works.",
-        "last_action": "Assigned the money engine: learn from social, build a store that beats Grind & Gather.",
-        "next_action": "Research round 1: three store concepts and a pick for Jaden.",
+        "last_action": "Accounts created (TeePublic/Redbubble/Pinterest HollerSupplyCo); bestseller research done, 3 designs in production.",
+        "next_action": "Show Jaden the 3 designs (dialect type, cryptid scene, possum humor), then upload on approval.",
         "needs_you": None,
     }
     bots = [scanner, paper_bot, bell, keeper, ledger, muse] + clips + [jim, tom, mini]
