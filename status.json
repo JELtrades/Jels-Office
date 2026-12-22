@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-22 10:20:45 ET",
-  "generated_at_utc": "2026-12-22T15:20:45Z",
+  "generated_at_et": "2026-12-22 10:25:53 ET",
+  "generated_at_utc": "2026-12-22T15:25:53Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #1977 at 2026-12-22 10:18 ET; 60 paper trade(s) detected so far.",
+      "last_action": "Engine run #1978 at 2026-12-22 10:23 ET; 60 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -59,7 +59,7 @@
       "status_reason": "Last Trump sweep Tue Dec 22, 9:52 AM ET \u2014 fresh; between session reminders.",
       "schedule": "Trump sweeps every 30 min, around the clock + session reminders Mon-Fri 7:00 AM ET (NY) and Sun-Thu 5:00 PM ET (Asia)",
       "last_action": "NY session reminder sent Wed Nov 11, 06:56 ET \u2014 Veterans Day, no red-folder USD events; PPI Fri Nov 13 preview. Last Trump sweep Tue Dec 22, 9:52 AM ET: no_qualifying. 11 qualifying alert(s) ever.",
-      "next_action": "Next Trump sweep ~Tue Dec 22, 10:22 AM ET \u00b7 next reminder Tue Dec 22, 5:00 PM ET",
+      "next_action": "Next Trump sweep ~Tue Dec 22, 10:52 AM ET \u00b7 next reminder Tue Dec 22, 5:00 PM ET",
       "needs_you": null
     },
     {
