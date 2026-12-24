@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-24 09:31:00 ET",
-  "generated_at_utc": "2026-12-24T14:31:00Z",
+  "generated_at_et": "2026-12-24 09:35:54 ET",
+  "generated_at_utc": "2026-12-24T14:35:54Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #2099 at 2026-12-23 14:58 ET; 64 paper trade(s) detected so far.",
+      "last_action": "Engine run #2100 at 2026-12-24 09:34 ET; 64 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -44,8 +44,8 @@
         "flex_best_day_ratio": 0.158,
         "flex_required_total_usd": 3750.0,
         "flex_days_traded": 29,
-        "flex_today_pnl_usd": 320.0,
-        "flex_today_date": "2026-12-23",
+        "flex_today_pnl_usd": 0.0,
+        "flex_today_date": "2026-12-24",
         "flex_cap_state": "trading",
         "flex_cap_state_text": "trading",
         "flex_passed": true
