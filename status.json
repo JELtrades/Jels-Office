@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-24 13:15:44 ET",
-  "generated_at_utc": "2026-12-24T18:15:44Z",
+  "generated_at_et": "2026-12-24 13:20:44 ET",
+  "generated_at_utc": "2026-12-24T18:20:44Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #2144 at 2026-12-24 13:13 ET; 66 paper trade(s) detected so far.",
+      "last_action": "Engine run #2145 at 2026-12-24 13:18 ET; 66 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -22,15 +22,15 @@
       "status": "working",
       "status_reason": "Inside the paper-trading window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET, checks every 5 min",
-      "last_action": "PT-20261224-66 \u2014 bullish midday model 15m \u2014 open \u2014 awaiting entry/outcome at None. Stop 131.25 pts; wick went 0.0 pts beyond stop.",
+      "last_action": "PT-20261224-66 \u2014 bullish midday model 15m \u2014 breakeven at 2026-12-24 13:15 ET. Stop 131.25 pts; wick went 0.0 pts beyond stop.",
       "next_action": "Watching for the next JELS setup (opens + midday model).",
       "needs_you": null,
       "stats": {
         "trades_opened": 66,
-        "closed": 63,
+        "closed": 64,
         "wins": 26,
-        "losses": 37,
-        "win_rate_pct": 41.3,
+        "losses": 38,
+        "win_rate_pct": 40.6,
         "total_points": 1208.25,
         "total_usd_4_micros": 9666.0,
         "flex_target_progress_usd": 9666.0,
@@ -185,14 +185,14 @@
   ],
   "log": [
     {
+      "time": "2026-12-24 13:15 ET",
+      "bot": "paper",
+      "text": "PT-20261224-66 closed \u2014 2h window ended, neither stop nor target hit (no result). Wick went 0.0 pts beyond the stop."
+    },
+    {
       "time": "2026-12-24 12:52 ET",
       "bot": "bell",
       "text": "Trump sweep \u2014 no qualifying market-moving statement, no alert."
-    },
-    {
-      "time": "2026-12-24 11:53 ET",
-      "bot": "paper",
-      "text": "PT-20261224-66 closed \u2014 None. Wick went 0.0 pts beyond the stop."
     },
     {
       "time": "2026-12-24 11:53 ET",
