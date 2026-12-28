@@ -60,7 +60,7 @@
   .tag{
     position:absolute; left:0; top:0; transform:translate(-50%,-100%);
     pointer-events:auto; cursor:pointer; white-space:nowrap;
-    background:rgba(42,37,33,.55); border:1px solid rgba(250,245,236,.25); border-radius:999px;
+    background:rgba(35,30,26,.72); border:1px solid rgba(250,245,236,.32); box-shadow:0 2px 8px rgba(0,0,0,.28); border-radius:999px;
     padding:1px 4px 1px 7px; font-size:10.5px; font-weight:700;
     backdrop-filter:blur(3px); opacity:.92;
   }
@@ -220,7 +220,7 @@
 <body>
 <header>
   <h1>Jaden's Virtual Office <span class="dot">•</span> Live Bot Status</h1>
-  <p class="sub">Seventeen bots in one big office building in a grass field — Trading on floor 1, the Shop on floor 2, Clipping on floor 3, Inventors on floor 4 (with four Researcher bots and live project boards), and JEL's Assistant at the top with Jim and Mini-JEL. Tom's desk sits in the Shop — he looks over the store and fixes what needs revision. Ride the elevator with the floor buttons, or press a floor's call button to bring the cab back to you. Waiting bots take their floor's couch; a bot that needs you rides up to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a robot for details.</p>
+  <p class="sub">Twenty bots in one big office building in a grass field — Trading, Shop, Clipping, the Task Crew helpers (they take the staircase to assist any bot that needs help, and escalate to Jaden through Muse), Inventors with four Researcher bots and live project boards, and JEL's Assistant at the top with Jim and Mini-JEL. Every sign shows live status data. Tom's desk sits in the Shop — he looks over the store and fixes what needs revision. Ride the elevator with the floor buttons, or press a floor's call button to bring the cab back to you. Waiting bots take their floor's couch; a bot that needs you rides up to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a robot for details.</p>
   <div class="toolbar">
     <span class="stamp">Last updated: <b id="updated">loading…</b></span>
     <span class="countdown" id="countdown"></span>
@@ -471,7 +471,8 @@ import * as THREE from 'three';
     scanner: 0x4f8ff7, paper: 0xa78bfa, bell: 0xf472b6, keeper: 0x2dd4bf,
     ledger: 0xe05252, muse: 0xe8c87a, clip1: 0xfb923c, clip2: 0x38bdf8,
     clip3: 0xa3e635, clip4: 0xfacc15, jim: 0x818cf8, tom: 0x34d399, mini: 0x22d3ee,
-    scout: 0xa78bfa, sage: 0x22d3ee, pixel: 0xf472b6, nova: 0xfacc15
+    scout: 0xa78bfa, sage: 0x22d3ee, pixel: 0xf472b6, nova: 0xfacc15,
+    helper1: 0x38bdf8, helper2: 0xfb7185, helper3: 0x4ade80
   };
 
   // Desks: the five bots plus Muse's desk in the new office at the end of
@@ -491,8 +492,9 @@ import * as THREE from 'three';
     { room: "trading",  name: "Trading",       y: 0,    color: 0x4f8ff7 },
     { room: "shopify",  name: "Shop",          y: 6,    color: 0x2dd4bf },
     { room: "clipping", name: "Clipping",      y: 12,   color: 0xfb923c },
-    { room: "inventors", name: "Inventors",    y: 18,   color: 0xa78bfa },
-    { room: "office",   name: "JEL's Assistant", y: 24, color: 0xe8c87a }
+    { room: "taskcrew",  name: "Task Crew",    y: 18,   color: 0x38bdf8 },
+    { room: "inventors", name: "Inventors",    y: 24,   color: 0xa78bfa },
+    { room: "office",   name: "JEL's Assistant", y: 30, color: 0xe8c87a }
   ];
   var FLOOR_Y = {};
   FLOORS.forEach(function(f){ FLOOR_Y[f.room] = f.y; });
@@ -510,7 +512,10 @@ import * as THREE from 'three';
     { id: "clip4",   x:  6, z:  3, room: "clipping" },
     { id: "jim",     x: -6.5, z: -2.5, room: "office" },
     { id: "tom",     x:  5, z:  0, room: "shopify" },
-    { id: "mini",    x:  4.3, z: 4.8, room: "office", w: 1.3, ringR: 0.95, screenW: 0.6, kbW: 0.45, seatOff: 0.75 }
+    { id: "mini",    x:  4.3, z: 4.8, room: "office", w: 1.3, ringR: 0.95, screenW: 0.6, kbW: 0.45, seatOff: 0.75 },
+    { id: "helper1", name: "Helper-1", x: -6, z: -3, room: "taskcrew" },
+    { id: "helper2", name: "Helper-2", x:  0, z: -3, room: "taskcrew" },
+    { id: "helper3", name: "Helper-3", x:  6, z: -3, room: "taskcrew" }
   ];
   DESK_SPOTS.forEach(function(spot){ spot.y = FLOOR_Y[spot.room]; });
   // Inventors-floor Researcher bots: no desks of their own, they work
@@ -533,6 +538,7 @@ import * as THREE from 'three';
     shopify: { cx: 0 },
     office:  { cx: 0 },
     inventors: { cx: 0 },
+    taskcrew: { cx: 0 },
     clipping: { cx: 0 }
   };
 
@@ -555,6 +561,9 @@ import * as THREE from 'three';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.domElement.id = "gl";
   container.insertBefore(renderer.domElement, labelsEl);
 
@@ -564,8 +573,8 @@ import * as THREE from 'three';
 
   var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 180);
   camera.rotation.order = "YXZ";
-  var orbit = { theta: 0.785, phi: 0.98, radius: 72, target: new THREE.Vector3(0, 12.5, 0) };
-  var orbitGoal = { theta: 0.785, phi: 0.98, radius: 72 };
+  var orbit = { theta: 0.785, phi: 0.98, radius: 80, target: new THREE.Vector3(0, 15.5, 0) };
+  var orbitGoal = { theta: 0.785, phi: 0.98, radius: 80 };
 
   // ----- first-person walk mode -----
   // Same office, eye-level camera. Spawn in the hallway looking toward the
@@ -588,14 +597,15 @@ import * as THREE from 'three';
     { minX: -2.3, maxX: 2.3, minZ: -6.75, maxZ: -5.65, y: 0 },
     { minX: 9.05, maxX: 10.15, minZ: -1.3, maxZ: 1.3, y: 6 },
     { minX: -2.3, maxX: 2.3, minZ: -6.75, maxZ: -5.65, y: 12 },
-    { minX: 9.05, maxX: 10.15, minZ: -1.3, maxZ: 1.3, y: 24 },
-    { minX: -1.4, maxX: -0.6, minZ: 2.0, maxZ: 2.8, y: 24 },
-    { minX: 0.6, maxX: 1.4, minZ: 2.0, maxZ: 2.8, y: 24 },
+    { minX: 9.05, maxX: 10.15, minZ: -1.3, maxZ: 1.3, y: 30 },
+    { minX: -1.4, maxX: -0.6, minZ: 2.0, maxZ: 2.8, y: 30 },
+    { minX: 0.6, maxX: 1.4, minZ: 2.0, maxZ: 2.8, y: 30 },
     { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 0 },
     { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 6 },
     { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 12 },
     { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 18 },
-    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 24 }
+    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 24 },
+    { minX: -5.6, maxX: -3.4, minZ: 4.0, maxZ: 7.1, y: 30 }
   ];
   DESK_SPOTS.forEach(function(spot){
     var halfW = (spot.w || 2.3) / 2;
@@ -645,6 +655,13 @@ import * as THREE from 'three';
     var moving = Math.hypot(walk.velX, walk.velZ);
     if(moving > 0.15) walk.bobPhase += dt * moving * 2.4;
     var bob = moving > 0.15 ? Math.sin(walk.bobPhase) * 0.025 : 0;
+    // staircase: height follows the flight (left wall, z 5.5 -> -1)
+    if(walk.pos.x > -10.45 && walk.pos.x < -8.65 &&
+       walk.pos.z > -1.35 && walk.pos.z < 5.85 && onOfficeFloor(walk.pos.x, walk.pos.z)){
+      var prog = Math.max(0, Math.min(1, (5.5 - walk.pos.z) / 6.5));
+      var flight = Math.max(0, Math.min(4, Math.round((walk.floorY - prog * 6) / 6)));
+      walk.floorY = flight * 6 + prog * 6;
+    }
     var eyeY = onOfficeFloor(walk.pos.x, walk.pos.z) ? walk.floorY + 1.65 : 1.13;
     walk.eyeY = walk.eyeY === undefined ? eyeY : walk.eyeY + (eyeY - walk.eyeY) * Math.min(1, dt * 7);
     camera.position.set(walk.pos.x, walk.eyeY + bob, walk.pos.z);
@@ -652,17 +669,19 @@ import * as THREE from 'three';
   }
 
   // ----- lights -----
-  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x5d7a45, 1.65));
-  var sun = new THREE.DirectionalLight(0xfff3d6, 2.2);
+  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x5d7a45, 1.25));
+  var sun = new THREE.DirectionalLight(0xfff3d6, 2.6);
   sun.position.set(20, 34, 16);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
   sun.shadow.camera.left = -34; sun.shadow.camera.right = 34;
   sun.shadow.camera.top = 34; sun.shadow.camera.bottom = -34;
   sun.shadow.camera.far = 110;
   scene.add(sun);
   FLOORS.forEach(function(f){
-    var warm = new THREE.PointLight(C.accent, 16, 24, 1.8);
+    var warm = new THREE.PointLight(C.accent, 11, 24, 1.8);
     warm.position.set(0, f.y + 5.0, 0);
     scene.add(warm);
   });
@@ -763,13 +782,13 @@ import * as THREE from 'three';
   });
   // Corner + mid columns, ground to roof.
   [[-10.8,-7.3],[10.8,-7.3],[-10.8,7.3],[0,-7.3],[0,7.3],[-10.8,0],[10.8,-2.6]]
-    .forEach(function(c){ frameBox(0.34, 30.8, 0.34, c[0], 14.9, c[1]); });
+    .forEach(function(c){ frameBox(0.34, 36.8, 0.34, c[0], 17.9, c[1]); });
   // Pergola roof over Muse's floor.
-  for(var bx = -10; bx <= 10; bx += 2.5) frameBox(0.28, 0.3, 15.4, bx, 30.55, 0);
-  frameBox(22.4, 0.35, 0.4, 0, 30.4, 7.55);
-  frameBox(22.4, 0.35, 0.4, 0, 30.4, -7.55);
-  frameBox(0.4, 0.35, 15.4, -11.05, 30.4, 0);
-  frameBox(0.4, 0.35, 15.4, 11.05, 30.4, 0);
+  for(var bx = -10; bx <= 10; bx += 2.5) frameBox(0.28, 0.3, 15.4, bx, 36.55, 0);
+  frameBox(22.4, 0.35, 0.4, 0, 36.4, 7.55);
+  frameBox(22.4, 0.35, 0.4, 0, 36.4, -7.55);
+  frameBox(0.4, 0.35, 15.4, -11.05, 36.4, 0);
+  frameBox(0.4, 0.35, 15.4, 11.05, 36.4, 0);
 
   // ----- elevator: glass shaft + moving cab -----
   var elevatorCab = new THREE.Group();
@@ -781,16 +800,16 @@ import * as THREE from 'three';
     var ex = ELEVATOR.x, ez = ELEVATOR.z;
     // shaft frame posts + top cap
     [[-1.1,-1.1],[1.1,-1.1],[-1.1,1.1],[1.1,1.1]].forEach(function(c){
-      frameBox(0.18, 30.8, 0.18, ex + c[0], 14.9, ez + c[1]);
+      frameBox(0.18, 36.8, 0.18, ex + c[0], 17.9, ez + c[1]);
     });
-    frameBox(2.6, 0.4, 2.6, ex, 30.55, ez);
+    frameBox(2.6, 0.4, 2.6, ex, 36.55, ez);
     // shaft glass on the outer faces (front + right), open toward the
     // floor lobby on the left/back so bots and Jaden can step in.
-    var frontGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 30.2, 0.06), glassMat);
-    frontGlass.position.set(ex, 14.6, ez + 1.1);
+    var frontGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 36.2, 0.06), glassMat);
+    frontGlass.position.set(ex, 17.6, ez + 1.1);
     scene.add(frontGlass);
-    var rightGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 30.2, 2.2), glassMat);
-    rightGlass.position.set(ex + 1.1, 14.6, ez);
+    var rightGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 36.2, 2.2), glassMat);
+    rightGlass.position.set(ex + 1.1, 17.6, ez);
     scene.add(rightGlass);
     // cab: floor plate, back + side glass, ceiling with warm light,
     // gold trim. The cab group rides at the current floor's y.
@@ -861,7 +880,7 @@ import * as THREE from 'three';
       var btn = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.26),
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4,
           emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35 }));
-      btn.position.set(-0.86, 2.02 - i * 0.38, -0.72);
+      btn.position.set(-0.86, 2.18 - i * 0.34, -0.72);
       btn.rotation.y = Math.PI / 2;   // face into the cab (+x)
       btn.userData.floor = f.room;
       clickables.push(btn);
@@ -1235,6 +1254,7 @@ import * as THREE from 'three';
   zoneSign("TRADING", -7.5, 7.7, 0, "#4f8ff7", FLOOR_Y.trading);
   zoneSign("SHOP", -7.5, 7.7, 0, "#2dd4bf", FLOOR_Y.shopify);
   zoneSign("CLIPPING", -7.5, 7.7, 0, "#fb923c", FLOOR_Y.clipping);
+  zoneSign("TASK CREW", -7.5, 7.7, 0, "#38bdf8", FLOOR_Y.taskcrew);
   zoneSign("INVENTORS", -7.5, 7.7, 0, "#a78bfa", FLOOR_Y.inventors);
   zoneSign("JEL'S ASSISTANT", -7.5, 7.7, 0, "#e8c87a", FLOOR_Y.office);
 
@@ -1334,6 +1354,36 @@ import * as THREE from 'three';
     return bot;
   }
   var receptionists = FLOORS.map(greetingArea);
+
+  // ----- staircase (Dec 28): left-wall flights between every floor.
+  // Task bots route up/down these; Jaden can walk them too (walk-mode
+  // height follows the flight). Flight: base z=5.5 -> top z=-1.0.
+  var STAIR = { x: -9.55, zBase: 5.5, zTop: -1.0 };
+  (function buildStairs(){
+    var stepMat = new THREE.MeshStandardMaterial({ color: 0x4a3f35, roughness: 0.8 });
+    var railMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4,
+      emissive: 0x38bdf8, emissiveIntensity: 0.35 });
+    for(var f = 0; f < FLOORS.length - 1; f++){
+      var y0 = FLOORS[f].y;
+      for(var i = 0; i < 15; i++){
+        var t = i / 14;
+        var step = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.16, 0.52), stepMat);
+        step.position.set(STAIR.x, y0 + 0.2 + t * 5.8, STAIR.zBase + (STAIR.zTop - STAIR.zBase) * t);
+        step.castShadow = true; step.receiveShadow = true;
+        scene.add(step);
+      }
+      // sloped handrail
+      var rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 8.6), railMat);
+      rail.position.set(STAIR.x + 0.85, y0 + 3.9, (STAIR.zBase + STAIR.zTop) / 2);
+      rail.rotation.x = Math.atan2(6, STAIR.zBase - STAIR.zTop);
+      scene.add(rail);
+      // landing marker light at top of flight
+      var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x38bdf8, emissiveIntensity: 1.6 }));
+      lamp.position.set(STAIR.x + 0.85, y0 + 6.6, STAIR.zTop);
+      scene.add(lamp);
+    }
+  })();
 
   // Drifting low-poly clouds.
   var clouds = [];
@@ -1665,6 +1715,10 @@ import * as THREE from 'three';
   sofaC.position.set(0, FLOOR_Y.clipping, -6.2);
   sofaC.rotation.y = Math.PI;
   scene.add(sofaC);
+  var sofaTC = buildSofa(3);
+  sofaTC.position.set(0, FLOOR_Y.taskcrew, -6.2);
+  sofaTC.rotation.y = Math.PI;
+  scene.add(sofaTC);
   // Small coffee table on the left side — beside the couch line, not in
   // front of it, so the couch approaches (x 4.9) and the centre lane stay
   // clear.
@@ -1949,6 +2003,7 @@ import * as THREE from 'three';
   // Shared materials/geometries, small canvas textures, edge/corner/
   // ceiling placement so desks, bots, labels and walk lanes stay clear.
   var tradingBoardDraw = null;   // redrawn from status.json in updateStatus
+  var liveSignDraws = [];        // every live sign redraws from status.json
   (function detailPass(){
     var MAT = {
       dark:  new THREE.MeshStandardMaterial({ color: 0x2a2521, roughness: 0.65, metalness: 0.25 }),
@@ -1996,6 +2051,21 @@ import * as THREE from 'three';
       return tex;
     }
     // Framed panel with a canvas face; face looks along local +z.
+    // Live sign: canvas panel whose draw(d) re-runs on every status
+    // update (and clocks/ticker also on a 30s tick). d = status.json.
+    function dynPanel(w, h, cw, ch, draw, x, y, z, ry, glowI){
+      var cv = document.createElement("canvas");
+      cv.width = cw; cv.height = ch;
+      var tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      function redraw(d){
+        draw(cv.getContext("2d"), cw, ch, d || data);
+        tex.needsUpdate = true;
+      }
+      redraw(null);
+      liveSignDraws.push(redraw);
+      return panel(w, h, tex, x, y, z, ry, glowI);
+    }
     function panel(w, h, tex, x, y, z, ry, glowI){
       var g = new THREE.Group();
       var frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.07), MAT.dark);
@@ -2133,39 +2203,42 @@ import * as THREE from 'three';
     // ----- Trading floor -----
     (function tradingDetail(){
       var y = FLOOR_Y.trading;
-      // ticker board inside the front glass, facing into the room
-      panel(9, 0.72, canvasTex(1024, 96, function(ctx, W, H){
+      // ticker board: LIVE bot status (no fake market prices)
+      dynPanel(9, 0.72, 1024, 96, function(ctx, W, H, d){
         ctx.fillStyle = "#0c0f14"; ctx.fillRect(0, 0, W, H);
-        ctx.font = "800 44px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-        var items = [["MNQ", "#4ade80", "\u25B2"], ["MES", "#4ade80", "\u25B2"],
-                     ["NQ", "#f87171", "\u25BC"], ["ES", "#4ade80", "\u25B2"],
-                     ["GOLD", "#e8c87a", "\u25B2"], ["OIL", "#f87171", "\u25BC"]];
-        var tx = 26;
-        items.forEach(function(it){
-          ctx.fillStyle = "#faf5ec"; ctx.fillText(it[0], tx, H / 2);
-          tx += ctx.measureText(it[0]).width + 12;
-          ctx.fillStyle = it[1]; ctx.fillText(it[2], tx, H / 2);
-          tx += 58;
-        });
-      }), -1, y + 3.35, 7.16, Math.PI, 0.65);
-      // world clocks over the sofa
-      panel(6.4, 1.5, canvasTex(768, 192, function(ctx, W, H){
+        ctx.font = "800 40px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        var sg = d && d.signs;
+        var txt = sg ? ("WORKING " + sg.counts.working + "  \u00B7  WAITING " + sg.counts.waiting +
+          "  \u00B7  NEEDS JADEN " + sg.counts["needs-you"] +
+          (sg.needs_you_names.length ? " (" + sg.needs_you_names.join(", ") + ")" : "") +
+          "  \u00B7  " + sg.generated_at_et)
+          : "LOADING LIVE STATUS\u2026";
+        ctx.fillStyle = "#4ade80"; ctx.fillText(txt, 26, H / 2);
+      }, -1, y + 3.35, 7.16, Math.PI, 0.65);
+      // world clocks: REAL current times (redrawn on status + 30s tick)
+      dynPanel(6.4, 1.5, 768, 192, function(ctx, W, H){
         ctx.fillStyle = "#1c1713"; ctx.fillRect(0, 0, W, H);
-        [["NEW YORK", 10, 30], ["LONDON", 3, 30], ["TOKYO", 0, 30]].forEach(function(ck, i){
+        [["NEW YORK", "America/New_York"], ["LONDON", "Europe/London"], ["TOKYO", "Asia/Tokyo"]]
+        .forEach(function(ck, i){
           var cx = 128 + i * 256, cy = 82;
+          var parts = new Intl.DateTimeFormat("en-US", { timeZone: ck[1],
+            hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
+          var hh = 0, mm = 0;
+          parts.forEach(function(pt){ if(pt.type === "hour") hh = +pt.value % 24;
+                                      if(pt.type === "minute") mm = +pt.value; });
           ctx.fillStyle = "#faf5ec";
           ctx.beginPath(); ctx.arc(cx, cy, 58, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = "#2a2521"; ctx.lineWidth = 5; ctx.stroke();
-          var ha = (ck[1] % 12) / 12 * Math.PI * 2 - Math.PI / 2;
-          var ma = ck[2] / 60 * Math.PI * 2 - Math.PI / 2;
+          var ha = ((hh % 12) + mm / 60) / 12 * Math.PI * 2 - Math.PI / 2;
+          var ma = mm / 60 * Math.PI * 2 - Math.PI / 2;
           ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx, cy);
           ctx.lineTo(cx + Math.cos(ha) * 30, cy + Math.sin(ha) * 30); ctx.stroke();
           ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy);
           ctx.lineTo(cx + Math.cos(ma) * 46, cy + Math.sin(ma) * 46); ctx.stroke();
           ctx.fillStyle = "#e8c87a"; ctx.font = "800 25px system-ui, sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(ck[0], cx, 172);
+          ctx.fillText(ck[0] + " " + hh + ":" + String(mm).padStart(2, "0"), cx, 172);
         });
-      }), 0, y + 3.55, -7.16, 0, 0.35);
+      }, 0, y + 3.55, -7.16, 0, 0.35);
       // standing chart screens on both side edges
       panel(2.7, 1.7, chartTex(11, "#4f8ff7"), 10.45, y + 2.15, -3.5, -Math.PI / 2, 0.6);
       panel(2.7, 1.7, chartTex(23, "#4ade80"), -10.45, y + 2.15, 3.5, Math.PI / 2, 0.6);
@@ -2247,14 +2320,18 @@ import * as THREE from 'three';
       });
       panel(1.15, 1.55, posterTex("SHOP SMALL", ["Kitchen goods", "TikTok Shop", "Ships daily"], "#2dd4bf"),
             -10.55, y + 2.3, -4.2, Math.PI / 2, 0.25);
-      panel(2.4, 1.5, canvasTex(512, 320, function(ctx, W, H){
+      dynPanel(2.4, 1.5, 512, 320, function(ctx, W, H, d){
         ctx.fillStyle = "#0f2a26"; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = "#2dd4bf"; ctx.font = "800 38px system-ui, sans-serif"; ctx.textAlign = "left";
-        ctx.fillText("ORDERS TODAY", 28, 56);
-        ctx.fillStyle = "rgba(250,245,236,.9)"; ctx.font = "600 30px system-ui, sans-serif";
-        ["Grinder \u00B7 packed", "Frother \u00B7 labelled", "Sharpener \u00B7 queued",
-         "Sprayer \u00B7 queued"].forEach(function(ln, i){ ctx.fillText(ln, 28, 122 + i * 48); });
-      }), 10.5, y + 2.35, -3.6, -Math.PI / 2, 0.45);
+        ctx.fillText("SHOP STATUS", 28, 56);
+        ctx.fillStyle = "rgba(250,245,236,.9)"; ctx.font = "600 29px system-ui, sans-serif";
+        var keeper = d && d.bots.filter(function(b){ return b.id === "keeper"; })[0];
+        ["Grind & Gather \u00B7 5 products live",
+         keeper ? ("George: " + keeper.status) : "George: loading\u2026",
+         "No live order feed wired",
+         "Check Shopify for orders"].forEach(function(ln, i){
+          ctx.fillText(ln, 28, 122 + i * 48); });
+      }, 10.5, y + 2.35, -3.6, -Math.PI / 2, 0.45);
     })();
 
     // ----- Clipping floor -----
@@ -2296,14 +2373,17 @@ import * as THREE from 'three';
           ctx.fillRect(tx, ty + 150, 190, 13);
         }
       }), -10.45, y + 2.4, 0.4, Math.PI / 2, 0.55);
-      // ON AIR neon, front edge
-      panel(2.5, 0.8, canvasTex(512, 160, function(ctx, W, H){
+      // ON AIR neon: lit only when clip bots are really working
+      dynPanel(2.5, 0.8, 512, 160, function(ctx, W, H, d){
+        var on = d && d.signs && d.signs.clips_working > 0;
         ctx.fillStyle = "#160b0b"; ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = "#ff3b30"; ctx.lineWidth = 6; ctx.strokeRect(10, 10, W - 20, H - 20);
-        ctx.fillStyle = "#ff5147"; ctx.font = "800 76px system-ui, sans-serif";
+        ctx.strokeStyle = on ? "#ff3b30" : "#5a3a36"; ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, W - 20, H - 20);
+        ctx.fillStyle = on ? "#ff5147" : "#7a5a54";
+        ctx.font = "800 64px system-ui, sans-serif";
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText("ON AIR", W / 2, H / 2 + 4);
-      }), 0, y + 4.05, 7.12, Math.PI, 0.9);
+        ctx.fillText(on ? "ON AIR" : "STANDBY", W / 2, H / 2 + 4);
+      }, 0, y + 4.05, 7.12, Math.PI, 0.9);
       // acoustic foam tiles, back corners
       var foam = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.52, 0.07),
         colMat(0x241d18), 24);
@@ -2326,8 +2406,8 @@ import * as THREE from 'three';
           ctx.fillRect(0, -16, 24, 64); ctx.restore();
         }
         ctx.fillStyle = "#faf5ec"; ctx.font = "700 30px system-ui, sans-serif"; ctx.textAlign = "left";
-        ctx.fillText("SCENE 12", 22, 104);
-        ctx.fillText("TAKE 3", 22, 148);
+        ctx.fillText("KEMAR CLIPS", 22, 104);
+        ctx.fillText("POST ON APPROVAL", 22, 148);
       }), -4.2, y + 0.78, -5.62, 0.3, 0.15);
       clap.rotation.x = -0.18;
     })();
@@ -2435,17 +2515,24 @@ import * as THREE from 'three';
           });
         };
       }
-      projectBoard("HOLLER SUPPLY CO. \u00B7 SHIRTS", "#a78bfa", boardLines([
-        ["\u2713 Crick Water Baptized"],
-        ["\u2713 Protect the Holler"],
-        ["\u2713 Well, Shoot. Possum"],
-        ["Redbubble: 3 live \u00B7 TeePublic: publishing", "#4ade80"]
-      ]), -5);
+      var hollerDraw = projectBoard("HOLLER SUPPLY CO. \u00B7 SHIRTS", "#a78bfa", function(ctx, d){
+        var h = d && d.signs && d.signs.holler;
+        var lines = h ? [h.designs_live + " designs live \u00B7 " + h.stores, h.note,
+                         "Smaller prints \u00B7 centered \u2713", h.next]
+                      : ["Loading live status\u2026"];
+        lines.forEach(function(ln, i){
+          ctx.fillStyle = i === 3 ? "#4ade80" : "rgba(250,245,236,.92)";
+          ctx.fillText(ln, 28, 104 + i * 46);
+        });
+      }, -5);
+      liveSignDraws.push(hollerDraw);
       tradingBoardDraw = projectBoard("TRADING \u00B7 JELS + LUCID", "#4f8ff7", function(ctx, d){
+        var fd = d && d.signs && d.signs.funded;
         var lines = [
           "Paper: loading\u2026",
-          "Lucid funded Flex 50K",
-          "Buffer $1,762 \u00B7 qualifying 0/5",
+          fd ? ("Lucid funded Flex 50K \u00B7 qualifying " + fd.qualifying) : "Lucid funded Flex 50K",
+          fd ? ("Balance $" + fd.balance_usd.toLocaleString("en-US") + " \u00B7 buffer $" +
+                fd.buffer_usd.toLocaleString("en-US") + " (" + fd.as_of + ")") : "",
           "Automation: paper proof first"
         ];
         if(d && d.bots){
@@ -2467,12 +2554,36 @@ import * as THREE from 'three';
           ctx.fillText(ln, 28, 104 + i * 46);
         });
       }, 0);
-      projectBoard("PAWPAW SILAS \u00B7 YOUTUBE", "#fb923c", boardLines([
-        ["\u2713 Ep.1 Coal Camps \u00B7 live"],
-        ["\u2713 Ep.2 Moonshine \u00B7 live"],
-        ["Daily episodes from Dec 22", "#4ade80"],
-        ["Outro: guitar + merch plug \u2713"]
-      ]), 5);
+      var pawDraw = projectBoard("PAWPAW SILAS \u00B7 YOUTUBE", "#fb923c", function(ctx, d){
+        var pw = d && d.signs && d.signs.pawpaw;
+        var lines = pw ? ["\u2713 " + pw.latest, pw.format, "Next: " + pw.next,
+                          "Outro: guitar + merch plug \u2713"]
+                       : ["Loading live status\u2026"];
+        lines.forEach(function(ln, i){
+          ctx.fillStyle = i === 2 ? "#4ade80" : "rgba(250,245,236,.92)";
+          ctx.fillText(ln, 28, 104 + i * 46);
+        });
+      }, 5);
+      liveSignDraws.push(pawDraw);
+      liveSignDraws.push(tradingBoardDraw);
+      // Task Crew board on its own floor: live help queue + escalations
+      dynPanel(5.2, 2.2, 768, 320, function(ctx, W, H, d){
+        ctx.fillStyle = "#10202e"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#38bdf8"; ctx.fillRect(0, 0, W, 62);
+        ctx.fillStyle = "#10202e"; ctx.font = "800 36px system-ui, sans-serif";
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        ctx.fillText("TASK CREW \u00B7 HELP QUEUE", 26, 34);
+        ctx.font = "600 30px system-ui, sans-serif";
+        var esc = (d && d.escalations) || [];
+        var lines = esc.length
+          ? esc.slice(0, 3).map(function(e){ return "\u26A0 " + e.bot_name + ": needs Jaden"; })
+              .concat(["Helpers assist \u00B7 Muse relays to Jaden"])
+          : ["All clear \u2014 nobody needs help", "Helpers standing by"];
+        lines.forEach(function(ln, i){
+          ctx.fillStyle = i < esc.length ? "#fb923c" : "rgba(250,245,236,.92)";
+          ctx.fillText(ln, 28, 108 + i * 48);
+        });
+      }, 0, FLOOR_Y.taskcrew + 2.6, -7.16, 0, 0.5);
     })();
 
     // ----- top floor: cozy office -----
@@ -2485,7 +2596,7 @@ import * as THREE from 'three';
         ctx.fillStyle = "#241d18"; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = "#e8c87a"; ctx.font = "800 38px system-ui, sans-serif"; ctx.textAlign = "center";
         ctx.fillText("WINS ON THE WALL", W / 2, 54);
-        [["LUCID", "FUNDED"], ["JELS", "LIVE MODEL"], ["PAWPAW", "EP. 2 LIVE"]].forEach(function(cert, i){
+        [["LUCID", "FUNDED"], ["JELS", "LIVE MODEL"], ["PAWPAW", "EP. 9 LIVE"]].forEach(function(cert, i){
           var cx = 46 + i * 196;
           ctx.fillStyle = "#f4efe4"; ctx.fillRect(cx, 86, 172, 176);
           ctx.strokeStyle = "#b45309"; ctx.lineWidth = 5; ctx.strokeRect(cx + 8, 94, 156, 160);
@@ -2659,29 +2770,15 @@ import * as THREE from 'three';
     var mug = cyl(0.06, 0.05, 0.13, BOT_COLORS[spot.id] || C.accent);
     mug.position.set(dw / 2 - 0.23, 0.97, 0.3);
     g.add(mug);
-    // desk clutter: paper stack, notebook, phone, pen cup
+    // desk template (clean pass Dec 28): one aligned paper stack + mug.
+    // Notebook/phone/pen-cup clutter removed — same tidy template on
+    // every floor, identity colour carries the personality.
     var papers = box(0.34, 0.025, 0.46, 0xf4efe4);
-    papers.position.set(-(dw / 2 - 0.32), 0.915, 0.18);
-    papers.rotation.y = 0.14;
+    papers.position.set(-(dw / 2 - 0.32), 0.915, 0.05);
     g.add(papers);
-    var notebook = box(0.3, 0.035, 0.42, BOT_COLORS[spot.id] || C.accent);
-    notebook.position.set(-(dw / 2 - 0.3), 0.92, -0.28);
-    notebook.rotation.y = -0.2;
-    g.add(notebook);
-    var phone = box(0.13, 0.02, 0.26, 0x11100e,
-      { emissive: 0x88aaff, emissiveIntensity: 0.35 });
-    phone.position.set(dw / 2 - 0.28, 0.91, -0.3);
-    phone.rotation.y = 0.3;
-    g.add(phone);
-    var penCup = cyl(0.05, 0.045, 0.11, 0x2a2521);
-    penCup.position.set(dw / 2 - 0.55, 0.96, 0.34);
-    g.add(penCup);
-    [0xe05252, 0x38bdf8].forEach(function(pc, i){
-      var pen = cyl(0.008, 0.008, 0.2, pc, null, 6);
-      pen.position.set(dw / 2 - 0.55 + (i - 0.5) * 0.04, 1.06, 0.34);
-      pen.rotation.z = (i - 0.5) * 0.35;
-      g.add(pen);
-    });
+    var kb2 = box(0.22, 0.03, 0.16, 0x2a2521);
+    kb2.position.set((spot.kbW || 0.7) / 2 + 0.22, 0.92, -0.12);
+    g.add(kb2);
     // second monitor on trading/clipping desks, angled in
     if(spot.room === "trading" || spot.room === "clipping"){
       var stand2 = box(0.07, 0.26, 0.07, C.monitor);
@@ -3347,7 +3444,10 @@ import * as THREE from 'three';
     clip4:  { room: "clipping", x:  1.5, z: -6.2, yaw: 0, approach: { x:  1.5, z: -5.3 } },
     jim:    { room: "office", x: 9.6, z: 0.5, yaw: -Math.PI / 2, approach: { x: 8.5, z: 0.5 } },
     tom:    { room: "shopify", x: 9.6, z: 0.5, yaw: -Math.PI / 2, approach: { x: 8.5, z: 0.5 } },
-    mini:   { room: "office", x: 9.6, z: -0.5, yaw: -Math.PI / 2, approach: { x: 8.5, z: -0.5 } }
+    mini:   { room: "office", x: 9.6, z: -0.5, yaw: -Math.PI / 2, approach: { x: 8.5, z: -0.5 } },
+    helper1: { room: "taskcrew", x: -1, z: -6.2, yaw: 0, approach: { x: -1, z: -5.3 } },
+    helper2: { room: "taskcrew", x:  0, z: -6.2, yaw: 0, approach: { x:  0, z: -5.3 } },
+    helper3: { room: "taskcrew", x:  1, z: -6.2, yaw: 0, approach: { x:  1, z: -5.3 } }
   };
   var GUEST_CHAIRS = [
     { x: -1, z: 2.4, yaw: 0, approach: { x: -1, z: 1.6 }, takenBy: null },
@@ -3371,6 +3471,19 @@ import * as THREE from 'three';
              seatY: FLOOR_Y[rb.room] };
   }
   function desiredPlace(rb){
+    if(rb.id.indexOf("helper") === 0 && data){
+      var me = null;
+      data.bots.forEach(function(b){ if(b.id === rb.id) me = b; });
+      if(me && me.assisting){
+        var spot = null;
+        DESK_SPOTS.forEach(function(sp){ if(sp.id === me.assisting) spot = sp; });
+        if(spot) return { kind: "assist", room: spot.room,
+          x: spot.x + 1.7, z: spot.z - 0.4, yaw: -Math.PI / 2,
+          approach: { x: spot.x + 1.7, z: spot.z - 1.4 },
+          seatY: FLOOR_Y[spot.room], assistId: spot.id };
+      }
+      if(rb.status === "working") return deskPlace(rb);
+    }
     if(rb.status === "working") return deskPlace(rb);
     if(rb.status === "needs-you"){
       var chair = claimChair(rb.id);
@@ -3403,7 +3516,7 @@ import * as THREE from 'three';
   // The clipping room rides the same x=1.5 spine as the office and the
   // hallway (its doorway is on that line), so it routes exactly like the
   // office: down the spine, through the back doorway, to the seat.
-  function routeFrom(x, z, fromPlace, to){
+  function routeFrom(x, z, fromPlace, to, viaStairs){
     // Axis-aligned legs on the bot's floor to the elevator lobby,
     // a vertical ride in the shaft, then across the destination
     // floor. Same-floor trips just cross the centre lane.
@@ -3415,7 +3528,19 @@ import * as THREE from 'three';
       push(fromPlace.approach.x, fromY, fromPlace.approach.z);
       x = fromPlace.approach.x; z = fromPlace.approach.z;
     }
-    if(fromRoom !== to.room){
+    if(fromRoom !== to.room && viaStairs){
+      // staircase route: to the flight, climb floor by floor, then across
+      push(0, fromY, z);
+      push(0, fromY, STAIR.zBase);
+      push(STAIR.x, fromY, STAIR.zBase);
+      var dir = toY > fromY ? 1 : -1;
+      for(var fy = fromY; fy !== toY; fy += dir * 6){
+        if(dir > 0){ push(STAIR.x, fy + 6, STAIR.zTop); push(STAIR.x, fy + 6, STAIR.zBase); }
+        else { push(STAIR.x, fy, STAIR.zTop); push(STAIR.x, fy - 6, STAIR.zBase); }
+      }
+      push(0, toY, STAIR.zBase);
+      push(0, toY, to.approach.z);
+    } else if(fromRoom !== to.room){
       push(0, fromY, z);
       push(0, fromY, ELEVATOR.z);
       push(ELEVATOR.x - 1.7, fromY, ELEVATOR.z);
@@ -3464,7 +3589,7 @@ import * as THREE from 'three';
       if(rb.place === null){
         snapToPlace(rb, want);   // first placement: appear in the right spot
       } else {
-        rb.legs = routeFrom(g.position.x, g.position.z, rb.place, want);
+        rb.legs = routeFrom(g.position.x, g.position.z, rb.place, want, rb.id.indexOf("helper") === 0);
         rb.legIndex = 0;
         rb.mode = "walk";
         rb.placeKey = wantKey;
@@ -3519,11 +3644,36 @@ import * as THREE from 'three';
       // settled: type at the desk, or sit on the couch / guest chair
       var seatY = rb.place ? rb.place.seatY : rb.baseY;
       rb.baseY += (seatY - rb.baseY) * Math.min(1, dt * 4);
-      if(rb.place && rb.place.kind === "desk"){
+      if(rb.place && rb.place.kind === "assist"){
+        // assisting: type beside the bot; every few seconds raise a
+        // hand = escalation open for Jaden (real escalation entry)
+        var esc = data && data.escalations && data.escalations.some(function(e){
+          return e.bot === rb.place.assistId; });
+        var raise = esc && (Math.sin(t * 0.9 + rb.phase) > 0.55);
+        rb.armL.rotation.x = 0.35 + Math.sin(t * 6 + rb.phase) * 0.3;
+        rb.armR.rotation.x += ((raise ? 2.6 : 0.35 + Math.sin(t * 6 + rb.phase + 1.2) * 0.3) - rb.armR.rotation.x) * Math.min(1, dt * 6);
+        rb.legL.rotation.x = 0; rb.legR.rotation.x = 0;
+        g.position.y = rb.baseY + Math.sin(t * 2 + rb.phase) * 0.02;
+      } else if(rb.place && rb.place.kind === "desk"){
         rb.armL.rotation.x = 0.35 + Math.sin(t * 6 + rb.phase) * 0.3;
         rb.armR.rotation.x = 0.35 + Math.sin(t * 6 + rb.phase + 1.2) * 0.3;
         rb.legL.rotation.x = 0; rb.legR.rotation.x = 0;
         g.position.y = rb.baseY + Math.sin(t * 2 + rb.phase) * 0.02;
+        // working together: glance/point toward a teammate on this
+        // floor who needs help (real status), then back to typing
+        if(data && Math.sin(t * 0.5 + rb.phase) > 0.6){
+          var mate = null;
+          data.bots.forEach(function(b){
+            if(b.status === "needs-you" && b.id !== rb.id && bots[b.id] &&
+               Math.abs(bots[b.id].group.position.y - g.position.y) < 2) mate = bots[b.id];
+          });
+          if(mate){
+            rb.yaw = lerpAngle(rb.yaw, Math.atan2(
+              mate.group.position.x - g.position.x,
+              mate.group.position.z - g.position.z), 0.06);
+            rb.armR.rotation.x = 1.25;   // point at the teammate
+          }
+        }
       } else {
         // sitting: legs angled forward, arms resting on the lap
         rb.legL.rotation.x += (-0.9 - rb.legL.rotation.x) * Math.min(1, dt * 4);
@@ -3985,7 +4135,7 @@ import * as THREE from 'three';
       }
     });
     paintLabels();
-    if(tradingBoardDraw) tradingBoardDraw(d);
+    liveSignDraws.forEach(function(fn){ try { fn(d); } catch(e){} });
     select(selectedId);
   }
   function select(id){
@@ -3994,6 +4144,8 @@ import * as THREE from 'three';
     Object.keys(labelEls).forEach(function(k){ labelEls[k].tag.classList.toggle("selected", k === id); });
   }
   window.Office3D = { update: updateStatus, select: select };
+  setInterval(function(){ liveSignDraws.forEach(function(fn){
+    try { fn(data); } catch(e){} }); }, 30000);   // clocks/ticker stay live
 
   // ----- labels projected from 3D every frame -----
   var projV = new THREE.Vector3();

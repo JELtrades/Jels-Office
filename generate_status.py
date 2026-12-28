@@ -665,6 +665,95 @@ def build():
     }
     bots = [scanner, paper_bot, bell, keeper, ledger, muse] + clips + [jim, tom, mini]
 
+    # --- Task Crew helpers (Dec 28): real status derived from the
+    # needs-you queue. A helper is "working" only when a real bot
+    # needs help; otherwise waiting at its Task Crew desk/couch.
+    # The office scene routes working helpers via the staircase to
+    # stand beside the bot they are assisting.
+    needy = [b for b in bots if b["status"] == "needs-you"]
+    helpers = []
+    for i in range(3):
+        target = needy[i] if i < len(needy) else None
+        helpers.append({
+            "id": f"helper{i+1}",
+            "name": f"Helper-{i+1}",
+            "role": "Task Crew helper — takes the staircase to assist "
+                    "whichever bot needs help, escalates to Jaden "
+                    "through Muse when it cannot fix the issue itself.",
+            "status": "working" if target else "waiting",
+            "status_reason": (f"Assisting {target['name']} — see escalations."
+                              if target else
+                              "No bot needs help right now — standing by "
+                              "on the Task Crew floor."),
+            "schedule": "On call whenever a bot is needs-you/blocked",
+            "last_action": (f"Went to help {target['name']}."
+                            if target else "Standing by, tools ready."),
+            "next_action": ("Escalate to Jaden if the issue needs him."
+                            if target else "Wait for the next help call."),
+            "needs_you": None,
+            "assisting": target["id"] if target else None,
+        })
+    bots = bots + helpers
+
+    # --- Escalations: structured, deduplicated issues for Jaden.
+    # Derived only from real needs-you bot states. first_seen is
+    # persisted outside the repo so the same issue does not re-alert
+    # every 5 minutes; the relay alerts only on new/changed ids.
+    import hashlib, json as _json
+    from pathlib import Path as _Path
+    _state_path = _Path.home() / "workspace/goals/virtual-office-jels-office-live-site/hidden_files/escalation-state.json"
+    try:
+        _state = _json.loads(_state_path.read_text())
+    except Exception:
+        _state = {}
+    escalations = []
+    for b in needy:
+        issue = "; ".join(b["needs_you"]) if b.get("needs_you") else b.get("status_reason", "Needs Jaden")
+        eid = hashlib.sha1((b["id"] + "|" + issue).encode()).hexdigest()[:12]
+        first_seen = _state.get(eid, {}).get("first_seen") or now.strftime("%Y-%m-%d %H:%M ET")
+        _state[eid] = {"first_seen": first_seen, "bot": b["id"]}
+        escalations.append({
+            "id": eid,
+            "bot": b["id"],
+            "bot_name": b["name"],
+            "issue": issue,
+            "tried": b.get("last_action", ""),
+            "jaden_action": (b.get("next_action") or "See the bot detail in the office."),
+            "first_seen_et": first_seen,
+            "severity": "needs-jaden",
+        })
+    # prune resolved escalations from state
+    _live = {e["id"] for e in escalations}
+    _state = {k: v for k, v in _state.items() if k in _live}
+    try:
+        _state_path.parent.mkdir(parents=True, exist_ok=True)
+        _state_path.write_text(_json.dumps(_state, indent=2))
+    except Exception:
+        pass
+
+    # --- Signs: every office sign reads from here (real data only).
+    counts = {k: sum(1 for b in bots if b["status"] == k)
+              for k in ("working", "waiting", "needs-you")}
+    signs = {
+        "generated_at_et": now.strftime("%a %b %d · %I:%M %p ET"),
+        "counts": counts,
+        "needs_you_names": [b["name"] for b in needy],
+        "paper": paper_bot["stats"],
+        "funded": {"balance_usd": 51116, "buffer_usd": 1735,
+                   "qualifying": "2/5", "as_of": "Dec 24 wire"},
+        "holler": {"designs_live": 13,
+                   "stores": "TeePublic + Redbubble",
+                   "note": "Daily design + 2 pins + 1 Short",
+                   "next": "Spreadshirt listing in progress"},
+        "pawpaw": {"latest": "Ep.9 Devil Anse Hatfield · live",
+                   "next": "Ep.10 Alvin York · Dec 29",
+                   "format": "One real person, true story, daily"},
+        "orders": {"live_feed": False,
+                   "note": "No live order feed wired — check Shopify"},
+        "clips_working": sum(1 for b in clips if b["status"] == "working"),
+        "escalations_open": len(escalations),
+    }
+
     # --- Office log, newest first, all from real sources
     log = []
     if latest:
@@ -714,6 +803,8 @@ def build():
                  "Eastern Time. Working means inside a real active window; "
                  "needs-you means a real decision is waiting on Jaden."),
         "bots": bots,
+        "signs": signs,
+        "escalations": escalations,
         "log": log[:12],
     }
 
