@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-28 16:45:52 ET",
-  "generated_at_utc": "2026-12-28T21:45:53Z",
+  "generated_at_et": "2026-12-28 16:50:59 ET",
+  "generated_at_utc": "2026-12-28T21:50:59Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -181,6 +181,124 @@
       "last_action": "Accounts created (TeePublic/Redbubble/Pinterest HollerSupplyCo); bestseller research done, 3 designs in production.",
       "next_action": "Show Jaden the 3 designs (dialect type, cryptid scene, possum humor), then upload on approval.",
       "needs_you": null
+    },
+    {
+      "id": "helper1",
+      "name": "Helper-1",
+      "role": "Task Crew helper \u2014 takes the staircase to assist whichever bot needs help, escalates to Jaden through Muse when it cannot fix the issue itself.",
+      "status": "working",
+      "status_reason": "Assisting George \u2014 see escalations.",
+      "schedule": "On call whenever a bot is needs-you/blocked",
+      "last_action": "Went to help George.",
+      "next_action": "Escalate to Jaden if the issue needs him.",
+      "needs_you": null,
+      "assisting": "keeper"
+    },
+    {
+      "id": "helper2",
+      "name": "Helper-2",
+      "role": "Task Crew helper \u2014 takes the staircase to assist whichever bot needs help, escalates to Jaden through Muse when it cannot fix the issue itself.",
+      "status": "working",
+      "status_reason": "Assisting Jim \u2014 see escalations.",
+      "schedule": "On call whenever a bot is needs-you/blocked",
+      "last_action": "Went to help Jim.",
+      "next_action": "Escalate to Jaden if the issue needs him.",
+      "needs_you": null,
+      "assisting": "jim"
+    },
+    {
+      "id": "helper3",
+      "name": "Helper-3",
+      "role": "Task Crew helper \u2014 takes the staircase to assist whichever bot needs help, escalates to Jaden through Muse when it cannot fix the issue itself.",
+      "status": "waiting",
+      "status_reason": "No bot needs help right now \u2014 standing by on the Task Crew floor.",
+      "schedule": "On call whenever a bot is needs-you/blocked",
+      "last_action": "Standing by, tools ready.",
+      "next_action": "Wait for the next help call.",
+      "needs_you": null,
+      "assisting": null
+    }
+  ],
+  "signs": {
+    "generated_at_et": "Mon Dec 28 \u00b7 04:50 PM ET",
+    "counts": {
+      "working": 9,
+      "waiting": 5,
+      "needs-you": 2
+    },
+    "needs_you_names": [
+      "George",
+      "Jim"
+    ],
+    "paper": {
+      "trades_opened": 68,
+      "closed": 66,
+      "wins": 26,
+      "losses": 40,
+      "win_rate_pct": 39.4,
+      "total_points": 1140.75,
+      "total_usd_4_micros": 9126.0,
+      "flex_target_progress_usd": 9126.0,
+      "flex_target_pct": 304.2,
+      "flex_balance_usd": 59126.0,
+      "flex_floor_usd": 50100.0,
+      "flex_floor_locked": true,
+      "flex_room_usd": 9026.0,
+      "flex_best_day_usd": 1500.0,
+      "flex_best_day_date": "2026-11-12",
+      "flex_best_day_ratio": 0.164,
+      "flex_required_total_usd": 3750.0,
+      "flex_days_traded": 31,
+      "flex_today_pnl_usd": -540.0,
+      "flex_today_date": "2026-12-28",
+      "flex_cap_state": "loss_cap",
+      "flex_cap_state_text": "day done \u2014 hit \u2212$540 loss cap",
+      "flex_passed": true
+    },
+    "funded": {
+      "balance_usd": 51116,
+      "buffer_usd": 1735,
+      "qualifying": "2/5",
+      "as_of": "Dec 24 wire"
+    },
+    "holler": {
+      "designs_live": 13,
+      "stores": "TeePublic + Redbubble",
+      "note": "Daily design + 2 pins + 1 Short",
+      "next": "Spreadshirt listing in progress"
+    },
+    "pawpaw": {
+      "latest": "Ep.9 Devil Anse Hatfield \u00b7 live",
+      "next": "Ep.10 Alvin York \u00b7 Dec 29",
+      "format": "One real person, true story, daily"
+    },
+    "orders": {
+      "live_feed": false,
+      "note": "No live order feed wired \u2014 check Shopify"
+    },
+    "clips_working": 4,
+    "escalations_open": 2
+  },
+  "escalations": [
+    {
+      "id": "7aaa7a36f27a",
+      "bot": "keeper",
+      "bot_name": "George",
+      "issue": "Social links in Shopify \u2014 needs Jaden's handles; Store password \u2014 remove at launch, then place a test order",
+      "tried": "Paid shipping options removed Wed Nov 11 ~10:28 ET \u2014 free US shipping (7-15 days) is now the only option.",
+      "jaden_action": "Remove the store password at launch, then place a test order.",
+      "first_seen_et": "2026-12-28 16:50 ET",
+      "severity": "needs-jaden"
+    },
+    {
+      "id": "9c5370d93595",
+      "bot": "jim",
+      "bot_name": "Jim",
+      "issue": "A finished personal video is waiting on Jaden's review \u2014 nothing posts without his approval.",
+      "tried": "Named Jim by Jaden Sat Nov 14 ~12:17 ET \u2014 first test video in production.",
+      "jaden_action": "Finish the test video and send it to Jaden for review.",
+      "first_seen_et": "2026-12-28 16:50 ET",
+      "severity": "needs-jaden"
     }
   ],
   "log": [
