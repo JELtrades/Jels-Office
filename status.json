@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-28 09:30:45 ET",
-  "generated_at_utc": "2026-12-28T14:30:45Z",
+  "generated_at_et": "2026-12-28 09:35:43 ET",
+  "generated_at_utc": "2026-12-28T14:35:43Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #2165 at 2026-12-24 14:58 ET; 66 paper trade(s) detected so far.",
+      "last_action": "Engine run #2166 at 2026-12-28 09:33 ET; 67 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -22,11 +22,11 @@
       "status": "working",
       "status_reason": "Inside the paper-trading window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET, checks every 5 min",
-      "last_action": "PT-20261224-66 \u2014 bullish midday model 15m \u2014 breakeven at 2026-12-24 13:15 ET. Stop 131.25 pts; wick went 0.0 pts beyond stop.",
+      "last_action": "PT-20261228-67 \u2014 bullish Nyam model 5m \u2014 open \u2014 awaiting entry/outcome at None. $270 fixed stop (33.75 pts at 4 micros); wick went 0.0 pts beyond stop.",
       "next_action": "Watching for the next JELS setup (opens + midday model).",
       "needs_you": null,
       "stats": {
-        "trades_opened": 66,
+        "trades_opened": 67,
         "closed": 64,
         "wins": 26,
         "losses": 38,
@@ -44,8 +44,8 @@
         "flex_best_day_ratio": 0.155,
         "flex_required_total_usd": 3750.0,
         "flex_days_traded": 30,
-        "flex_today_pnl_usd": 150.0,
-        "flex_today_date": "2026-12-24",
+        "flex_today_pnl_usd": 0.0,
+        "flex_today_date": "2026-12-28",
         "flex_cap_state": "trading",
         "flex_cap_state_text": "trading",
         "flex_passed": true
@@ -185,19 +185,19 @@
   ],
   "log": [
     {
+      "time": "2026-12-28 09:33 ET",
+      "bot": "paper",
+      "text": "PT-20261228-67 closed \u2014 None. Wick went 0.0 pts beyond the stop."
+    },
+    {
+      "time": "2026-12-28 09:33 ET",
+      "bot": "paper",
+      "text": "PT-20261228-67 detected \u2014 bullish Nyam model 5m, CISD 28082.0, FVG 28063.75-28077.25."
+    },
+    {
       "time": "2026-12-28 09:22 ET",
       "bot": "bell",
       "text": "Trump sweep \u2014 no qualifying market-moving statement, no alert."
-    },
-    {
-      "time": "2026-12-24 13:15 ET",
-      "bot": "paper",
-      "text": "PT-20261224-66 closed \u2014 2h window ended, neither stop nor target hit (no result). Wick went 0.0 pts beyond the stop."
-    },
-    {
-      "time": "2026-12-24 11:53 ET",
-      "bot": "paper",
-      "text": "PT-20261224-66 detected \u2014 bullish midday model 15m, CISD 28171.75, FVG 28157.0-28288.25."
     },
     {
       "time": "2026-11-16 14:24 ET",
