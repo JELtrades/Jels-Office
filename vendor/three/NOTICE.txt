@@ -1,0 +1,3 @@
+Three.js 0.160.0 (three.module.min.js, GLTFLoader, SkeletonUtils,
+BufferGeometryUtils) bundled locally so the office never depends on a CDN.
+Copyright 2010-2023 Three.js Authors. MIT License — see LICENSE in this folder.
