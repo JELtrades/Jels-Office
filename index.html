@@ -220,7 +220,7 @@
 <body>
 <header>
   <h1>Jaden's Virtual Office <span class="dot">•</span> Live Bot Status</h1>
-  <p class="sub">Twenty bots in a Tuscan villa — stucco walls, arched loggias, terracotta tile, palm trees and a stone-lined pool out front — Trading, Shop, Clipping, the Task Crew helpers (they take the staircase to assist any bot that needs help, and escalate to Jaden through Muse), Inventors with four Researcher bots and live project boards, and JEL's Assistant at the top with Jim and Mini-JEL. Every sign shows live status data. Tom's desk sits in the Shop — he looks over the store and fixes what needs revision. Ride the elevator with the floor buttons, or press a floor's call button to bring the cab back to you. Waiting bots take their floor's couch; a bot that needs you rides up to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a robot for details.</p>
+  <p class="sub">Twenty bots in a Tuscan villa — stucco walls, arched loggias, terracotta tile, palm trees and a stone-lined pool out front — Trading, Shop, Clipping, the Task Crew helpers (they take the staircase to assist any bot that needs help, and escalate to Jaden through Muse), Inventors with four Researcher bots and live project boards, and JEL's Assistant at the top with Jim and Mini-JEL. Every sign shows live status data. Tom's desk sits in the Shop — he looks over the store and fixes what needs revision. Ride the elevator with the floor buttons, or press a floor's call button to bring the cab back to you. Waiting bots take their floor's couch; a bot that needs you rides up to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a staff member for details.</p>
   <div class="toolbar">
     <span class="stamp">Last updated: <b id="updated">loading…</b></span>
     <span class="countdown" id="countdown"></span>
@@ -255,7 +255,7 @@
       <div class="fb-list" id="fbList"></div>
     </div>
   </div>
-  <p class="orbit-hint" id="cameraHint">Drag to orbit around the office &nbsp;•&nbsp; Scroll to zoom &nbsp;•&nbsp; Click a robot or its name tag for details</p>
+  <p class="orbit-hint" id="cameraHint">Drag to orbit around the office &nbsp;•&nbsp; Scroll to zoom &nbsp;•&nbsp; Click a staff member or its name tag for details</p>
   <section class="detail" id="detail" aria-live="polite"></section>
 
   <h2>Office log <span>— latest real entries, newest first</span></h2>
@@ -270,7 +270,7 @@
   <code>generate_status.py</code> on the machine that holds the logs.<br>
   Villa style copied from a classic Tuscan farmhouse-villa template (arched loggia, courtyard,
   terracotta roof) and built original in code — no copied assets. Furniture: Poly Haven CC0
-  (Kirill Sannikov, Gabriel Radić). Waiter: Polyfork, CC BY 4.0 — polyfork.dev/asset/taverna-waiter-base.
+  (Kirill Sannikov, Gabriel Radić). People: Polyfork, CC BY 4.0 — Cocktail Server (polyfork.dev/asset/cocktail-server-eb211b), Lounge Bartender (polyfork.dev/asset/lounge-bartender-9d425a), Front Desk Clerk (polyfork.dev/asset/front-desk-clerk-99f0c2), Taverna Waiter (polyfork.dev/asset/taverna-waiter-base); recoloured to villa livery.
 </footer>
 
 <script>
@@ -453,6 +453,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 
 (function(){
   "use strict";
@@ -2965,7 +2966,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       mode: "settle", place: null, placeKey: null, targetPlace: null,
       legs: [], legIndex: 0, phase: Math.random() * Math.PI * 2,
       speed: 1.7, yaw: faceYaw, baseY: spot.y, status: "waiting",
-      head: head, researcher: !!spot.researcher
+      head: head, researcher: !!spot.researcher,
+      robotParts: g.children.slice(), person: null, poseHint: "idle", sitK: 0, typeK: 0
     };
   }
   ROBOT_SPOTS.forEach(buildRobot);
@@ -3024,7 +3026,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     var band = cyl(0.145, 0.145, 0.05, 0x22d3ee, { emissive: 0x22d3ee, emissiveIntensity: 0.6 });
     band.position.y = 0.04;
     hat.add(band);
-    hat.position.set(0.08, 1.34, 0);
+    hat.name = "keepHat";
+    hat.position.set(0.08, 1.80, 0);
     hat.rotation.z = -0.12;
     rb.group.add(hat);
   })();
@@ -3601,6 +3604,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       }
     }
     if(rb.mode === "walk"){
+      rb.poseHint = "walk";
       // ease off the seat as the walk starts; on the final leg, lower
       // onto the target seat instead, so the bot sits down onto the
       // couch/chair rather than clipping through its base
@@ -3654,11 +3658,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         var esc = data && data.escalations && data.escalations.some(function(e){
           return e.bot === rb.place.assistId; });
         var raise = esc && (Math.sin(t * 0.9 + rb.phase) > 0.55);
+        rb.poseHint = raise ? "raise" : "type";
         rb.armL.rotation.x = 0.35 + Math.sin(t * 6 + rb.phase) * 0.3;
         rb.armR.rotation.x += ((raise ? 2.6 : 0.35 + Math.sin(t * 6 + rb.phase + 1.2) * 0.3) - rb.armR.rotation.x) * Math.min(1, dt * 6);
         rb.legL.rotation.x = 0; rb.legR.rotation.x = 0;
         g.position.y = rb.baseY + Math.sin(t * 2 + rb.phase) * 0.02;
       } else if(rb.place && rb.place.kind === "desk"){
+        rb.poseHint = "type";
         rb.armL.rotation.x = 0.35 + Math.sin(t * 6 + rb.phase) * 0.3;
         rb.armR.rotation.x = 0.35 + Math.sin(t * 6 + rb.phase + 1.2) * 0.3;
         rb.legL.rotation.x = 0; rb.legR.rotation.x = 0;
@@ -3676,9 +3682,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
               mate.group.position.x - g.position.x,
               mate.group.position.z - g.position.z), 0.06);
             rb.armR.rotation.x = 1.25;   // point at the teammate
+            rb.poseHint = "point";
           }
         }
       } else {
+        rb.poseHint = "sit";
         // sitting: legs angled forward, arms resting on the lap
         rb.legL.rotation.x += (-0.9 - rb.legL.rotation.x) * Math.min(1, dt * 4);
         rb.legR.rotation.x += (-0.9 - rb.legR.rotation.x) * Math.min(1, dt * 4);
@@ -3689,6 +3697,194 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       rb.yaw = lerpAngle(rb.yaw, rb.place ? rb.place.yaw : rb.faceYaw, 0.08);
       g.rotation.y = rb.yaw;
     }
+  }
+
+
+  // ----- waiter people (Dec 28): Jaden picked Cocktail Server (3) and
+  // Lounge Bartender (5) as the main two workers, Front Desk Hostess (6)
+  // at the front desk of every room. Polyfork CC BY 4.0 GLBs, cloned
+  // (shared geometry), garments recoloured to villa livery per person.
+  // No sit/type clips exist: Idle/Walk clips + procedural bone deltas
+  // (typing forearms, seated hips/thighs, point, raised hand) applied
+  // after each mixer update. Robot bodies hide once a person loads;
+  // if a load fails the robot simply stays.
+  var PEOPLE_LIVERIES = [
+    { main: 0xb85c38, sub: 0x5c6b46 }, { main: 0x5c6b46, sub: 0xe8dcc3 },
+    { main: 0x7a2e2a, sub: 0xc9a227 }, { main: 0x2f5d5a, sub: 0xe8dcc3 },
+    { main: 0xc9a227, sub: 0x7a2e2a }, { main: 0x8a5a3b, sub: 0x5c6b46 },
+    { main: 0xe8dcc3, sub: 0xb85c38 }, { main: 0x44546a, sub: 0xc9a227 }
+  ];
+  function recolorGarment(mesh, hex){
+    // remap vertex colours to the livery colour, keeping the original
+    // per-vertex luminance as shading
+    mesh.geometry = mesh.geometry.clone();
+    var col = mesh.geometry.attributes.color;
+    if(!col) return;
+    var c = new THREE.Color(hex);
+    for(var i = 0; i < col.count; i++){
+      var lum = (col.getX(i) + col.getY(i) + col.getZ(i)) / 3;
+      var f = Math.min(1.5, 0.3 + lum * 1.25);
+      col.setXYZ(i, Math.min(1, c.r * f), Math.min(1, c.g * f), Math.min(1, c.b * f));
+    }
+    col.needsUpdate = true;
+  }
+  function dressPerson(root, kind, livery, badgeHex){
+    root.traverse(function(n){
+      if(!n.isMesh) return;
+      n.castShadow = true; n.receiveShadow = true;
+      n.material = n.material.clone();
+      n.material.vertexColors = true;
+      n.material.roughness = 0.85;
+      var nm = n.name || "";
+      if(nm === "garment-waistcoat" || nm === "attach-coat-mesh" || nm === "garment-jacket")
+        recolorGarment(n, livery.main);
+      else if(nm === "garment-skirt" || nm === "attach-bottom-mesh")
+        recolorGarment(n, livery.sub);
+      else if(nm === "attach-top-mesh")
+        recolorGarment(n, 0xf2ead9);
+      else if(nm === "garment-scarf")
+        recolorGarment(n, badgeHex);
+      else if(nm === "garment-badge")
+        recolorGarment(n, badgeHex);
+    });
+  }
+  function personBones(root){
+    var bones = {};
+    root.traverse(function(n){ if(n.isBone) bones[n.name] = n; });
+    return bones;
+  }
+  function makePerson(gltf, kind, livery, badgeHex){
+    var root = skeletonClone(gltf.scene);
+    root.scale.setScalar(0.98);
+    dressPerson(root, kind, livery, badgeHex);
+    var mixer = new THREE.AnimationMixer(root);
+    var actions = {};
+    gltf.animations.forEach(function(clip){
+      actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+    });
+    if(actions.idle) actions.idle.play();
+    return { root: root, mixer: mixer, actions: actions,
+             bones: personBones(root), current: "idle" };
+  }
+  var peopleLoader = new GLTFLoader();
+  function loadPeople(url, done){
+    peopleLoader.load(url, done, undefined, function(e){
+      console.warn("people asset failed", url, e);
+    });
+  }
+  // main workers: alternate 3 / 5 down the whole cast (desk bots,
+  // helpers, researchers, Jim, Tom, Mini-JEL)
+  var WORKER_IDS = ROBOT_SPOTS.concat(RESEARCH_SPOTS).map(function(s){ return s.id; });
+  [["assets/people/cocktail-server-eb211b.glb", 0],
+   ["assets/people/lounge-bartender-9d425a.glb", 1]].forEach(function(pair){
+    loadPeople(pair[0], function(gltf){
+      WORKER_IDS.forEach(function(id, idx){
+        if(idx % 2 !== pair[1]) return;
+        var rb = bots[id];
+        if(!rb || rb.person) return;
+        var person = makePerson(gltf, pair[1] ? "bartender" : "cocktail",
+          PEOPLE_LIVERIES[idx % PEOPLE_LIVERIES.length],
+          BOT_COLORS[id] || 0xe8c87a);
+        person.root.traverse(function(n){
+          if(n.isMesh) tagMesh(n, id);
+        });
+        rb.group.add(person.root);
+        rb.person = person;
+        rb.robotParts.forEach(function(part){ part.visible = false; });
+        // status badge on the chest, identity-coloured ring at the feet
+        var badge = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), rb.chestMat);
+        badge.position.set(0.15, 1.34, 0.19);
+        rb.group.add(badge);
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 8, 32),
+          new THREE.MeshStandardMaterial({ color: BOT_COLORS[id] || 0xe8c87a,
+            emissive: BOT_COLORS[id] || 0xe8c87a, emissiveIntensity: 0.7 }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.03;
+        rb.group.add(ring);
+        if(id === "ledger"){
+          // Frank's book moves from the robot arm to the person's hand
+          var book = null;
+          rb.armR.children.forEach(function(c){ if(c.isGroup) book = c; });
+          if(book && person.bones.RightHand){
+            person.bones.RightHand.add(book);
+            book.position.set(0, -0.16, 0.06);
+            book.rotation.set(0.4, 0, 0.12);
+          }
+        }
+      });
+    });
+  });
+  // front desk of every room: Hostess (6), facing the elevator
+  var hostesses = [];
+  loadPeople("assets/people/front-desk-clerk-99f0c2.glb", function(gltf){
+    receptionists.forEach(function(botGroup, i){
+      var person = makePerson(gltf, "hostess",
+        PEOPLE_LIVERIES[i % PEOPLE_LIVERIES.length], FLOORS[i].color);
+      botGroup.children.slice().forEach(function(part){ part.visible = false; });
+      botGroup.add(person.root);
+      hostesses.push(person);
+    });
+  });
+  var _dq = new THREE.Quaternion(), _de = new THREE.Euler();
+  function boneDelta(bone, x, y, z){
+    if(!bone) return;
+    _de.set(x, y, z);
+    _dq.setFromEuler(_de);
+    bone.quaternion.premultiply(_dq);
+  }
+  function updatePeople(dt, t){
+    hostesses.forEach(function(p){ p.mixer.update(dt); });
+    Object.keys(bots).forEach(function(id){
+      var rb = bots[id], p = rb.person;
+      if(!p) return;
+      var want = rb.poseHint === "walk" ? "walk" : "idle";
+      if(p.actions[want] && p.current !== want){
+        p.actions[want].reset().fadeIn(0.25).play();
+        if(p.actions[p.current]) p.actions[p.current].fadeOut(0.25);
+        p.current = want;
+      }
+      if(p.actions.walk) p.actions.walk.timeScale = 1.15;
+      p.mixer.update(dt);
+      var b = p.bones;
+      rb.sitK += ((rb.poseHint === "sit" ? 1 : 0) - rb.sitK) * Math.min(1, dt * 5);
+      rb.typeK += (((rb.poseHint === "type" || rb.poseHint === "point" ||
+                      rb.poseHint === "raise") ? 1 : 0) - rb.typeK) * Math.min(1, dt * 5);
+      // step in toward the desk while working, back off when seated
+      p.root.position.z = rb.typeK * 0.28 - rb.sitK * 0.08;
+      if(rb.sitK > 0.01){
+        if(b.Hips) b.Hips.position.y -= 0.42 * rb.sitK;
+        boneDelta(b.LeftUpLeg, -1.35 * rb.sitK, 0, 0);
+        boneDelta(b.RightUpLeg, -1.35 * rb.sitK, 0, 0);
+        boneDelta(b.LeftLeg, 1.28 * rb.sitK, 0, 0);
+        boneDelta(b.RightLeg, 1.28 * rb.sitK, 0, 0);
+        boneDelta(b.LeftArm, -0.55 * rb.sitK, 0, 0);
+        boneDelta(b.RightArm, -0.55 * rb.sitK, 0, 0);
+        boneDelta(b.Spine, 0.08 * rb.sitK, 0, 0);
+      }
+      if(rb.typeK > 0.01){
+        var bobL = Math.sin(t * 6 + rb.phase) * 0.16;
+        var bobR = Math.sin(t * 6 + rb.phase + 1.2) * 0.16;
+        boneDelta(b.LeftArm, (-0.55 + bobL * 0.5) * rb.typeK, 0, 0);
+        boneDelta(b.LeftForeArm, (-0.45 - bobL) * rb.typeK, 0, 0);
+        if(rb.poseHint === "point"){
+          boneDelta(b.RightArm, -1.35 * rb.typeK, 0, 0);
+          boneDelta(b.RightForeArm, -0.08 * rb.typeK, 0, 0);
+          boneDelta(b.Head, 0, 0.25 * rb.typeK, 0);
+        } else if(rb.poseHint === "raise"){
+          boneDelta(b.RightArm, 0, 0, 2.65 * rb.typeK);
+          boneDelta(b.RightForeArm, 0, 0, 0.25 * Math.sin(t * 5 + rb.phase) * rb.typeK);
+        } else {
+          boneDelta(b.RightArm, (-0.55 + bobR * 0.5) * rb.typeK, 0, 0);
+          boneDelta(b.RightForeArm, (-0.45 - bobR) * rb.typeK, 0, 0);
+        }
+        boneDelta(b.Spine, 0.10 * rb.typeK, 0, 0);
+        boneDelta(b.Head, 0.12 * rb.typeK, 0, 0);
+      }
+      if(rb.researcher && rb.poseHint !== "walk"){
+        boneDelta(b.Head, Math.sin(t * 0.8 + rb.phase) * 0.10,
+                  Math.sin(t * 0.55 + rb.phase) * 0.45, 0);
+      }
+    });
   }
 
   // ----- camera controls: orbit + first-person walk + click-to-select -----
@@ -4506,6 +4702,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
         rb.armR.rotation.x = -1.5 + Math.sin(t * 3 + i) * 0.12;
     });
     villaMixers.forEach(function(m){ m.update(dt); });
+    updatePeople(dt, t);
     if(window.__villaPoolWater) window.__villaPoolWater.position.y = -0.02 + Math.sin(t*1.4)*0.015;
     stepDog(dog, dt, t);
     stepDog(dog2, dt, t);
