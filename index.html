@@ -220,7 +220,7 @@
 <body>
 <header>
   <h1>Jaden's Virtual Office <span class="dot">•</span> Live Bot Status</h1>
-  <p class="sub">Twenty bots in a Tuscan villa — stucco walls, arched loggias, terracotta tile, palm trees and a stone-lined pool out front — Trading, Shop, Clipping, the Task Crew helpers (they take the staircase to assist any bot that needs help, and escalate to Jaden through Muse), Inventors with four Researcher bots and live project boards, and JEL's Assistant at the top with Jim and Mini-JEL. Every sign shows live status data. Tom's desk sits in the Shop — he looks over the store and fixes what needs revision. Ride the elevator with the floor buttons, or press a floor's call button to bring the cab back to you. Waiting bots take their floor's couch; a bot that needs you rides up to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a staff member for details.</p>
+  <p class="sub">Twenty bots in a Tuscan villa — stucco walls, arched loggias, terracotta tile, palm trees and a stone-lined pool out front — Trading, Shop, Clipping, the Task Crew helpers (they take the stair tower to assist any bot that needs help, and escalate to Jaden through Muse), Inventors with four Researcher bots and live project boards, and JEL's Assistant at the top with Jim and Mini-JEL. Every sign shows live status data. Tom's desk sits in the Shop — he looks over the store and fixes what needs revision. Ride the elevator with the floor buttons, or press a floor's call button to bring the cab back to you. Waiting bots take their floor's couch; a bot that needs you rides up to sit in Muse's office. Each desk shows what its bot is really doing — statuses come from the bots' actual schedules and Eastern Time, never faked. Tap a staff member for details.</p>
   <div class="toolbar">
     <span class="stamp">Last updated: <b id="updated">loading…</b></span>
     <span class="countdown" id="countdown"></span>
@@ -522,6 +522,11 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
     { id: "helper2", name: "Helper-2", x:  0, z: -3, room: "taskcrew" },
     { id: "helper3", name: "Helper-3", x:  6, z: -3, room: "taskcrew" }
   ];
+  WALK_BLOCKERS.push(
+    { minX: -11.3, maxX: -1.25, minZ: 7.45, maxZ: 8.05, y: 0 },
+    { minX: 1.25, maxX: 8.15, minZ: 7.45, maxZ: 8.05, y: 0 },
+    { minX: -11.3, maxX: 11.3, minZ: -8.1, maxZ: -7.5, y: 0 }
+  );
   DESK_SPOTS.forEach(function(spot){ spot.y = FLOOR_Y[spot.room]; });
   // Inventors-floor Researcher bots: no desks of their own, they work
   // standing at the benches/screens, always researching.
@@ -586,7 +591,7 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
   // trading/shop doorways, with Muse's office behind and clipping ahead.
   var cameraMode = "orbit";
   var walk = {
-    pos: new THREE.Vector3(0, 1.65, 6.3),
+    pos: new THREE.Vector3(0, 1.13, 14.5),
     floorY: 0, eyeY: 1.65,
     yaw: 0, pitch: -0.03,
     velX: 0, velZ: 0, bobPhase: 0,
@@ -594,8 +599,11 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
   };
   // Floor union: main rooms + hallway, Muse's office, clipping room.
   var WALK_AREAS = [
-    { minX: -10.65, maxX: 10.65, minZ: -7.15, maxZ: 7.15 }
+    { minX: -10.65, maxX: 10.65, minZ: -7.15, maxZ: 7.15 },
+    // stair tower (outside the left wall) + its doorway corridor
+    { minX: -14.05, maxX: -10.6, minZ: -0.55, maxZ: 6.35 }
   ];
+  var frontDoorOpen = 0;   // 0 shut, 1 open (animated in main loop)
   // The biggest furniture pieces. Axis-separated movement below
   // lets the camera slide along these instead of sticking to them.
   var WALK_BLOCKERS = [
@@ -630,6 +638,16 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
     // elevator is the way down. On the ground floor you can step
     // out of the building and walk the field.
     if(walk.floorY > 0 && !onOfficeFloor(x, z)) return false;
+    // building shell: left wall only opens at the stairwell doorway
+    if(x > -11.55 && x < -10.95 && !(z > 4.65 && z < 6.35)) return false;
+    // stair tower shell + centre divider (cross at the landings only)
+    if(x < -14.0 && z > -0.7 && z < 6.5) return false;
+    if(x < -11.4 && x > -14.2 && (z > 6.2 || z < -0.5)) return false;
+    if(x > -12.95 && x < -12.8 && z > 0.7 && z < 4.6 &&
+       walk.floorY > 0.15) return false;
+    // front door leaves block until they have swung open
+    if(Math.abs(x) < 1.25 && z > 7.35 && z < 8.2 && frontDoorOpen < 0.55)
+      return false;
     var r = 0.3;
     return !WALK_BLOCKERS.some(function(b){
       return Math.abs((b.y || 0) - walk.floorY) < 0.1 &&
@@ -660,10 +678,14 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
     var moving = Math.hypot(walk.velX, walk.velZ);
     if(moving > 0.15) walk.bobPhase += dt * moving * 2.4;
     var bob = moving > 0.15 ? Math.sin(walk.bobPhase) * 0.025 : 0;
-    // staircase: height follows the flight (left wall, z 5.5 -> -1)
-    if(walk.pos.x > -10.45 && walk.pos.x < -8.65 &&
-       walk.pos.z > -1.35 && walk.pos.z < 5.85 && onOfficeFloor(walk.pos.x, walk.pos.z)){
-      var prog = Math.max(0, Math.min(1, (5.5 - walk.pos.z) / 6.5));
+    // stair tower: height follows the switchback flights.
+    // Lane A (x > -12.87) climbs z 5.5 -> 0.5 for the first half,
+    // lane B climbs back z 0.5 -> 5.5 to the next floor's landing.
+    if(walk.pos.x > -14.05 && walk.pos.x < -11.5 &&
+       walk.pos.z > -0.55 && walk.pos.z < 6.35){
+      var prog = walk.pos.x > -12.87
+        ? Math.max(0, Math.min(0.5, (5.5 - walk.pos.z) / 10))
+        : 0.5 + Math.max(0, Math.min(0.5, (walk.pos.z - 0.5) / 10));
       var flight = Math.max(0, Math.min(4, Math.round((walk.floorY - prog * 6) / 6)));
       walk.floorY = flight * 6 + prog * 6;
     }
@@ -1360,33 +1382,98 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
   }
   var receptionists = FLOORS.map(greetingArea);
 
-  // ----- staircase (Dec 28): left-wall flights between every floor.
-  // Task bots route up/down these; Jaden can walk them too (walk-mode
-  // height follows the flight). Flight: base z=5.5 -> top z=-1.0.
-  var STAIR = { x: -9.55, zBase: 5.5, zTop: -1.0 };
-  (function buildStairs(){
-    var stepMat = new THREE.MeshStandardMaterial({ color: 0x4a3f35, roughness: 0.8 });
-    var railMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4,
-      emissive: 0x38bdf8, emissiveIntensity: 0.35 });
-    for(var f = 0; f < FLOORS.length - 1; f++){
-      var y0 = FLOORS[f].y;
-      for(var i = 0; i < 15; i++){
-        var t = i / 14;
-        var step = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.16, 0.52), stepMat);
-        step.position.set(STAIR.x, y0 + 0.2 + t * 5.8, STAIR.zBase + (STAIR.zTop - STAIR.zBase) * t);
-        step.castShadow = true; step.receiveShadow = true;
-        scene.add(step);
+  // ----- stair tower (Dec 28): switchback flights in their own
+  // tower OUTSIDE the left wall — never inside the rooms. Each floor
+  // opens into the tower through an arched doorway at z 5.5; lane A
+  // climbs z 5.5 -> 0.5, landing, lane B climbs back to z 5.5 one
+  // floor up. Task Crew helpers route through here.
+  var STAIR = { xA: -12.2, xB: -13.55, zBase: 5.5, zLand: 0.2 };
+  (function buildStairTower(){
+    var stucco = new THREE.MeshStandardMaterial({ color: 0xe6c896, roughness: 0.95 });
+    var stone = new THREE.MeshStandardMaterial({ color: 0x9a8a74, roughness: 1 });
+    var stoneD = new THREE.MeshStandardMaterial({ color: 0x7d6f5a, roughness: 1 });
+    var terra = new THREE.MeshStandardMaterial({ color: 0xa85438, roughness: 0.9 });
+    var iron = new THREE.MeshStandardMaterial({ color: 0x26221f, roughness: 0.5, metalness: 0.6 });
+    var winDark = new THREE.MeshStandardMaterial({ color: 0x2e3a3a, roughness: 0.25,
+      emissive: 0xffb45e, emissiveIntensity: 0.35 });
+    function tb(w,h,d,mat,x,y,z,rx){
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+      m.position.set(x,y,z); if(rx) m.rotation.x = rx;
+      m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+    }
+    // tower shell: west + front + back walls (east side is the
+    // building's left wall, with the arched doorway per floor)
+    tb(0.5, 36.4, 7.9, stucco, -14.35, 17.7, 2.8);
+    tb(3.6, 36.4, 0.5, stucco, -12.85, 17.7, 6.6);
+    tb(3.6, 36.4, 0.5, stucco, -12.85, 17.7, -1.0);
+    tb(4.2, 1.1, 8.6, stone, -12.85, -0.55, 2.8);          // plinth
+    // terracotta pyramid cap + finial
+    var cap = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.8, 4), terra);
+    cap.position.set(-12.85, 38.2, 2.8); cap.rotation.y = Math.PI / 4;
+    cap.scale.z = 1.25; cap.castShadow = true; scene.add(cap);
+    var fin = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), stoneD);
+    fin.position.set(-12.85, 39.8, 2.8); scene.add(fin);
+    // STAIRS sign texture (room side of each doorway)
+    var scv = document.createElement("canvas"); scv.width = 256; scv.height = 96;
+    var sctx = scv.getContext("2d");
+    sctx.fillStyle = "#2a2521"; sctx.fillRect(0, 0, 256, 96);
+    sctx.strokeStyle = "#38bdf8"; sctx.lineWidth = 6; sctx.strokeRect(4, 4, 248, 88);
+    sctx.fillStyle = "#faf5ec"; sctx.font = "800 48px system-ui, sans-serif";
+    sctx.textAlign = "center"; sctx.textBaseline = "middle";
+    sctx.fillText("STAIRS", 128, 50);
+    var stairTex = new THREE.CanvasTexture(scv);
+    stairTex.colorSpace = THREE.SRGBColorSpace;
+    FLOORS.forEach(function(f){
+      // entry landing slab + arched doorway trim + sign
+      if(f.y > 0) tb(2.7, 0.18, 1.9, stone, -12.85, f.y - 0.09, 5.5);
+      var arch = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.13, 8, 20, Math.PI), stone);
+      arch.position.set(-11.25, f.y + 2.55, 5.5); arch.rotation.y = Math.PI / 2;
+      arch.castShadow = true; scene.add(arch);
+      [-0.85, 0.85].forEach(function(dz){
+        tb(0.55, 2.6, 0.3, stone, -11.25, f.y + 1.3, 5.5 + dz);
+      });
+      var sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.42),
+        new THREE.MeshStandardMaterial({ map: stairTex, roughness: 0.7,
+          emissive: 0xffffff, emissiveMap: stairTex, emissiveIntensity: 0.3 }));
+      sign.position.set(-10.92, f.y + 3.15, 5.5); sign.rotation.y = Math.PI / 2;
+      scene.add(sign);
+      // arched window on the west wall + front wall, warm glass
+      var win = tb(0.1, 1.7, 0.95, winDark, -14.62, f.y + 3.1, 2.8);
+      win.castShadow = false;
+      var win2 = tb(0.95, 1.7, 0.1, winDark, -12.85, f.y + 3.1, 6.88);
+      win2.castShadow = false;
+      // landing lantern by the doorway
+      tb(0.16, 0.3, 0.16, iron, -11.7, f.y + 2.9, 6.25);
+      var gl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.2, 0.11),
+        new THREE.MeshStandardMaterial({ color: 0xffc978, emissive: 0xffa63e, emissiveIntensity: 1.7 }));
+      gl.position.set(-11.7, f.y + 2.9, 6.25); scene.add(gl);
+    });
+    // switchback flights between floors
+    for(var fl = 0; fl < FLOORS.length - 1; fl++){
+      var y0 = FLOORS[fl].y;
+      for(var i = 0; i < 10; i++){
+        var t = i / 9;
+        // lane A: z 5.3 -> 0.7, rising 0.3 -> 2.85
+        tb(1.25, 0.16, 0.56, stone, STAIR.xA, y0 + 0.3 + t * 2.55, 5.3 - t * 4.6);
+        // lane B: z 0.7 -> 5.3, rising 3.3 -> 5.85
+        tb(1.25, 0.16, 0.56, stone, STAIR.xB, y0 + 3.3 + t * 2.55, 0.7 + t * 4.6);
       }
-      // sloped handrail
-      var rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 8.6), railMat);
-      rail.position.set(STAIR.x + 0.85, y0 + 3.9, (STAIR.zBase + STAIR.zTop) / 2);
-      rail.rotation.x = Math.atan2(6, STAIR.zBase - STAIR.zTop);
-      scene.add(rail);
-      // landing marker light at top of flight
+      // mid landing
+      tb(2.7, 0.18, 1.3, stoneD, -12.85, y0 + 2.95, 0.05);
+      // iron handrails: centre divider both flights + west wall
+      var slope = Math.atan2(3, 5);
+      tb(0.07, 0.07, 5.9, iron, -12.87, y0 + 2.45, 3.0, slope);
+      tb(0.07, 0.07, 5.9, iron, -12.87, y0 + 5.45, 3.0, -slope);
+      tb(0.07, 0.07, 5.9, iron, -14.0, y0 + 5.45, 3.0, -slope);
+      for(var pI = 0; pI < 5; pI++){
+        var pz = 5.2 - pI * 1.15;
+        tb(0.05, 0.95, 0.05, iron, -12.87, y0 + 0.75 + (5.5 - pz) * 0.6, pz);
+        tb(0.05, 0.95, 0.05, iron, -12.87, y0 + 3.75 + (pz - 0.5) * 0.6, pz);
+      }
+      // landing lamp at the turn
       var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x38bdf8, emissiveIntensity: 1.6 }));
-      lamp.position.set(STAIR.x + 0.85, y0 + 6.6, STAIR.zTop);
-      scene.add(lamp);
+        new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffc978, emissiveIntensity: 1.8 }));
+      lamp.position.set(-12.85, y0 + 4.1, 0.05); scene.add(lamp);
     }
   })();
 
@@ -3536,16 +3623,30 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
       x = fromPlace.approach.x; z = fromPlace.approach.z;
     }
     if(fromRoom !== to.room && viaStairs){
-      // staircase route: to the flight, climb floor by floor, then across
+      // stair-tower route: across to the arched doorway, switchback
+      // flights floor by floor, back in through the doorway
       push(0, fromY, z);
-      push(0, fromY, STAIR.zBase);
-      push(STAIR.x, fromY, STAIR.zBase);
+      push(0, fromY, 3.85);
+      push(-10.2, fromY, 3.85);
+      push(-10.2, fromY, STAIR.zBase);
       var dir = toY > fromY ? 1 : -1;
       for(var fy = fromY; fy !== toY; fy += dir * 6){
-        if(dir > 0){ push(STAIR.x, fy + 6, STAIR.zTop); push(STAIR.x, fy + 6, STAIR.zBase); }
-        else { push(STAIR.x, fy, STAIR.zTop); push(STAIR.x, fy - 6, STAIR.zBase); }
+        if(dir > 0){
+          push(STAIR.xA, fy, STAIR.zBase);
+          push(STAIR.xA, fy + 3, STAIR.zLand);
+          push(STAIR.xB, fy + 3, STAIR.zLand);
+          push(STAIR.xB, fy + 6, STAIR.zBase);
+        } else {
+          push(STAIR.xA, fy, STAIR.zBase);
+          push(STAIR.xB, fy, STAIR.zBase);
+          push(STAIR.xB, fy - 3, STAIR.zLand);
+          push(STAIR.xA, fy - 3, STAIR.zLand);
+          push(STAIR.xA, fy - 6, STAIR.zBase);
+        }
       }
-      push(0, toY, STAIR.zBase);
+      push(-10.2, toY, STAIR.zBase);
+      push(-10.2, toY, 3.85);
+      push(0, toY, 3.85);
       push(0, toY, to.approach.z);
     } else if(fromRoom !== to.room){
       push(0, fromY, z);
@@ -3948,7 +4049,7 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
     cameraModeInitialized = true;
     if(cameraHint){
       cameraHint.textContent = walking
-        ? "Walk inside: WASD to move • Mouse to look • Shift to run • Look at a call button or in-cab floor button and press E • F for fullscreen"
+        ? "You spawn at the front door — walk in. WASD to move • Mouse to look • Shift to run • Look at a call button or in-cab floor button and press E • F for fullscreen"
         : "Drag to orbit around the building • Scroll to zoom • Floor buttons focus a floor • Click a robot or its name tag for details";
     }
     if(!walking){
@@ -4444,13 +4545,68 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
     }
     // --- walls: back + sides stucco, front open loggia ---
     vb(22.6, 36.4, 0.5, stucco, 0, 17.7, -7.85);                    // back wall
-    vb(0.5, 36.4, 15.6, stucco2, -11.25, 17.7, 0);                  // left wall
+    // left wall with an arched stair-tower doorway on every floor
+    FLOORS.forEach(function(f){
+      vb(0.5, 6.1, 12.5, stucco2, -11.25, f.y + 2.95, -1.55);       // z -7.8..4.7
+      vb(0.5, 6.1, 1.5, stucco2, -11.25, f.y + 2.95, 7.05);         // z 6.3..7.8
+      vb(0.5, 2.9, 1.6, stucco2, -11.25, f.y + 4.65, 5.5);          // lintel over door
+    });
     vb(0.5, 36.4, 9.4, stucco2, 11.25, 17.7, -2.9);                 // right wall (clear of elevator)
     vb(23.2, 1.1, 16.6, stone, 0, -0.55, 0);                        // stone plinth
+    // --- FRONT DOOR: ground-floor facade wall + arched wooden
+    // double door at x 0, stone surround, steps, lanterns. Doors
+    // swing inward as Jaden approaches (animated in main loop). ---
+    vb(10.0, 6.1, 0.5, stucco, -6.25, 2.95, 7.75);                  // wall left of door
+    vb(6.9, 6.1, 0.5, stucco, 4.7, 2.95, 7.75);                     // wall right of door
+    vb(2.5, 2.5, 0.5, stucco, 0, 4.85, 7.75);                       // lintel over door
+    [-1.42, 1.42].forEach(function(dx){
+      vb(0.45, 3.9, 0.7, stone, dx, 1.95, 7.8);                     // stone surround
+      vb(0.16, 0.34, 0.16, iron, dx * 1.45, 2.7, 8.15);             // lantern
+      var dgl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.11),
+        new THREE.MeshStandardMaterial({ color: 0xffc978, emissive: 0xffa63e, emissiveIntensity: 1.9 }));
+      dgl.position.set(dx * 1.45, 2.7, 8.15); scene.add(dgl);
+    });
+    var doorArch = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.2, 10, 24, Math.PI), stone);
+    doorArch.position.set(0, 3.62, 7.85); doorArch.castShadow = true; scene.add(doorArch);
+    var doorWood = new THREE.MeshStandardMaterial({ color: 0x4e3319, roughness: 0.8 });
+    function doorLeaf(side){
+      var hinge = new THREE.Group();
+      hinge.position.set(side * 1.2, 0, 7.75);
+      var panel = new THREE.Mesh(new THREE.BoxGeometry(1.18, 3.55, 0.12), doorWood);
+      panel.position.set(-side * 0.6, 1.78, 0);
+      panel.castShadow = true; panel.receiveShadow = true;
+      hinge.add(panel);
+      for(var py = 0.55; py < 3.5; py += 0.95){
+        var band = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.13, 0.05), iron);
+        band.position.set(-side * 0.6, py, 0.09);
+        hinge.add(band);
+      }
+      for(var px = -0.4; px <= 0.41; px += 0.4){
+        var groove = new THREE.Mesh(new THREE.BoxGeometry(0.045, 3.5, 0.03),
+          new THREE.MeshStandardMaterial({ color: 0x38240f, roughness: 0.9 }));
+        groove.position.set(-side * 0.6 + px, 1.78, 0.07);
+        hinge.add(groove);
+      }
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 18), iron);
+      ring.position.set(-side * 0.18, 1.75, 0.14);
+      hinge.add(ring);
+      var win = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.04), winDark);
+      win.position.set(-side * 0.6, 2.85, 0.07);
+      hinge.add(win);
+      scene.add(hinge);
+      return hinge;
+    }
+    window.__frontDoor = { left: doorLeaf(-1), right: doorLeaf(1) };
+    // stone steps up from the courtyard path
+    vb(3.8, 0.22, 0.9, stone, 0, -0.12, 8.45);
+    vb(4.4, 0.22, 0.9, stoneD, 0, -0.34, 9.05);
+    vb(5.0, 0.2, 0.9, stone, 0, -0.52, 9.65);
+    // arched windows in the ground facade
+    [-7.6, -4.6, 4.2, 6.8].forEach(function(x){ archWindow(x, 3.2, 8.02, 0, 1); });
     FLOORS.forEach(function(f){
       // arched windows back + left, shutters
       [-7.5,-2.5,2.5,7.5].forEach(function(x){ archWindow(x, f.y+3.1, -7.55, 0, 1); });
-      [-4.5,0,4.5].forEach(function(z){ archWindow(-10.95, f.y+3.1, z, Math.PI/2, 0.9); });
+      [-4.5,-0.5,2.5].forEach(function(z){ archWindow(-10.95, f.y+3.1, z, Math.PI/2, 0.9); });
       // wood ceiling beams
       for(var bx=-9; bx<=9; bx+=3) vb(0.28,0.34,15, wood, bx, f.y+5.45, 0);
       // front loggia: stucco columns + arches + parapet
@@ -4466,8 +4622,10 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
         arch.position.set(cx, f.y+3.85, 7.75); arch.castShadow=true; scene.add(arch);
       }
       vb(17.4, 1.15, 0.45, stucco, -2.4, f.y+5.55, 7.75);           // loggia band
-      vb(17.4, 0.85, 0.35, stucco2, -2.4, f.y+0.42, 7.75);          // parapet
-      vb(17.4, 0.14, 0.5, terra, -2.4, f.y+0.9, 7.75);              // terracotta coping
+      if(f.y > 0){
+        vb(17.4, 0.85, 0.35, stucco2, -2.4, f.y+0.42, 7.75);        // parapet
+        vb(17.4, 0.14, 0.5, terra, -2.4, f.y+0.9, 7.75);            // terracotta coping
+      }
       // iron lanterns on loggia columns
       cols.forEach(function(x){
         vb(0.16,0.3,0.16, iron, x, f.y+3.2, 8.15);
@@ -4703,6 +4861,15 @@ import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
     });
     villaMixers.forEach(function(m){ m.update(dt); });
     updatePeople(dt, t);
+    // front door swings open as Jaden approaches, shut behind him
+    if(window.__frontDoor){
+      var doorDist = Math.hypot(walk.pos.x, walk.pos.z - 7.75);
+      var doorTarget = (cameraMode === "walk" && walk.floorY < 1 &&
+                        doorDist < 3.4) ? 1 : 0;
+      frontDoorOpen += (doorTarget - frontDoorOpen) * Math.min(1, dt * 3.5);
+      window.__frontDoor.left.rotation.y = frontDoorOpen * 1.85;
+      window.__frontDoor.right.rotation.y = -frontDoorOpen * 1.85;
+    }
     if(window.__villaPoolWater) window.__villaPoolWater.position.y = -0.02 + Math.sin(t*1.4)*0.015;
     stepDog(dog, dt, t);
     stepDog(dog2, dt, t);
