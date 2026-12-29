@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-29 09:55:50 ET",
-  "generated_at_utc": "2026-12-29T14:55:51Z",
+  "generated_at_et": "2026-12-29 10:00:50 ET",
+  "generated_at_utc": "2026-12-29T15:00:51Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -11,7 +11,7 @@
       "status": "working",
       "status_reason": "Inside the live watch window (Mon-Fri 09:30-15:00 ET).",
       "schedule": "Mon-Fri 09:30-15:00 ET (Nyam opens 09:30-10:30, midday model 11:00-13:00)",
-      "last_action": "Engine run #2235 at 2026-12-29 09:53 ET; 69 paper trade(s) detected so far.",
+      "last_action": "Engine run #2236 at 2026-12-29 09:58 ET; 69 paper trade(s) detected so far.",
       "next_action": "Scanning every 5 minutes right now.",
       "needs_you": null
     },
@@ -220,7 +220,7 @@
     }
   ],
   "signs": {
-    "generated_at_et": "Tue Dec 29 \u00b7 09:55 AM ET",
+    "generated_at_et": "Tue Dec 29 \u00b7 10:00 AM ET",
     "counts": {
       "working": 11,
       "waiting": 3,
