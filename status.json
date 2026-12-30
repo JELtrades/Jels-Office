@@ -1,6 +1,6 @@
 {
-  "generated_at_et": "2026-12-30 02:00:48 ET",
-  "generated_at_utc": "2026-12-30T07:00:48Z",
+  "generated_at_et": "2026-12-30 02:05:48 ET",
+  "generated_at_utc": "2026-12-30T07:05:48Z",
   "office": "Jaden's Virtual Office",
   "note": "Statuses are derived from each bot's real schedule and current Eastern Time. Working means inside a real active window; needs-you means a real decision is waiting on Jaden.",
   "bots": [
@@ -220,7 +220,7 @@
     }
   ],
   "signs": {
-    "generated_at_et": "Wed Dec 30 \u00b7 02:00 AM ET",
+    "generated_at_et": "Wed Dec 30 \u00b7 02:05 AM ET",
     "counts": {
       "working": 9,
       "waiting": 5,
